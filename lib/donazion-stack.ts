@@ -182,6 +182,9 @@ export class DonazionStack extends cdk.Stack {
 
         const donorResource = api_endpoint.root.addResource('donor')
         const listDCDonorResource = donorResource.addResource('listDonationCenters')
+        const prepareBoxDonorResource = donorResource.addResource('prepareBox')
+        const addItemDonorResource = donorResource.addResource('addItem')
+        const removeItemDonorResource = donorResource.addResource('removeItem')
 
 
         // Method responses declare which headers exist...
@@ -347,6 +350,18 @@ export class DonazionStack extends cdk.Stack {
         // Add a GET method to the '/donor/listDonationCenters' resource
         const list_dc_donor_fn = this.makeFunction('ListDCDonorFunction', path.join(__dirname, '..', 'lambda', 'donor', 'listDonationCenters.ts'))
         listDCDonorResource.addMethod('GET', new apigw.LambdaIntegration(list_dc_donor_fn, integration_parameters), response_parameters)
+
+        // Add a POST method to the '/donor/prepareBox' resource
+        const prepare_box_donor_fn = this.makeFunction('PrepareBoxDonorFunction', path.join(__dirname, '..', 'lambda', 'donor', 'prepareBox.ts'))
+        prepareBoxDonorResource.addMethod('POST', new apigw.LambdaIntegration(prepare_box_donor_fn, integration_parameters), response_parameters)
+
+        // Add a POST method to the '/donor/addItem' resource
+        const add_item_donor_fn = this.makeFunction('AddItemDonorFunction', path.join(__dirname, '..', 'lambda', 'donor', 'addItem.ts'))
+        addItemDonorResource.addMethod('POST', new apigw.LambdaIntegration(add_item_donor_fn, integration_parameters), response_parameters)
+
+        // Add a POST method to the '/donor/removeItem' resource
+        const remove_item_donor_fn = this.makeFunction('RemoveItemDonorFunction', path.join(__dirname, '..', 'lambda', 'donor', 'removeItem.ts'))
+        removeItemDonorResource.addMethod('POST', new apigw.LambdaIntegration(remove_item_donor_fn, integration_parameters), response_parameters)
 
         // Values the frontend needs (copy into frontend/.env.local)
         new cdk.CfnOutput(this, 'UserPoolId', {value: userPool.userPoolId})
