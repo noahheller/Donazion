@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 13, "column": 0}, "map": {"version":3,"sources":["file:///C:/Users/uma/Desktop/Computer%20Science/CS3733/Donazion/front/donazion-front/src/app/favicon.ico.mjs%20(structured%20image%20object)"],"sourcesContent":["import src from \"IMAGE\";\nexport default { src, width: 48, height: 48 }\n"],"names":["src","width","height"],"mappings":";;;;AAAA;;uCACe;IAAEA,KAAAA,wKAAG;IAAEC,OAAO;IAAIC,QAAQ;AAAG"}},
+    {"offset": {"line": 28, "column": 0}, "map": {"version":3,"sources":["file:///C:/Users/uma/Desktop/Computer%20Science/CS3733/Donazion/front/donazion-front/src/app/page.tsx"],"sourcesContent":["import Image from \"next/image\";\r\n\r\nexport default function Home() {\r\n  return (\r\n    <div className=\"flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black\">\r\n      <main className=\"flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start\">\r\n        <h1>This is the homepage! Did it update?</h1>\r\n      </main>\r\n    </div>\r\n  );\r\n}\r\n"],"names":["Home","className"],"mappings":";;;;;;AAEe,SAASA;IACtB,qBACE,4QAAC;QAAIC,WAAU;kBACb,cAAA,4QAAC;YAAKA,WAAU;sBACd,cAAA,4QAAC;0BAAG;;;;;;;;;;;;;;;;AAIZ"}}]
+}
