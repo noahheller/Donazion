@@ -18,7 +18,7 @@ interface CategoryList {
 
 interface OrganizationDashboard {
   username: string;
-  'totalCenters': number
+  'total centers': number
   categories: CategoryList[];
 }
 
@@ -90,7 +90,7 @@ export default function ShowDashboard() {
       {dashboardData && (
         <div>
           <p>Currently signed in as {dashboardData.username}</p>
-          <p>Total donation centers: {dashboardData['totalCenters']}</p>
+          <p>Total donation centers: {dashboardData['total centers']}</p>
           <h2>Dashboard Categories</h2>
           {dashboardData.categories.length === 0 && <p>No categories yet added.</p>}
 
