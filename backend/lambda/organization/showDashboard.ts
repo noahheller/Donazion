@@ -58,7 +58,7 @@ export const handler = async (event: unknown) => {
     }
     return {
       username: auth.username,
-      "total centers": Number(rows[0]?.totalCenters) || 0,
+      totalCenters: Number(rows[0]?.totalCenters) || 0,
       categories: [...categories.values()],
     }
   }

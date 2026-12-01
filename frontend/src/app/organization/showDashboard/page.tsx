@@ -17,9 +17,9 @@ interface CategoryList {
 };
 
 interface OrganizationDashboard {
-  username: string;
-  'total centers': number
-  categories: CategoryList[];
+  username: string
+  totalCenters: number
+  categories: CategoryList[]
 }
 
 const dollarCurrency = new Intl.NumberFormat('en-US', {
@@ -90,7 +90,7 @@ export default function ShowDashboard() {
       {dashboardData && (
         <div>
           <p>Currently signed in as {dashboardData.username}</p>
-          <p>Total donation centers: {dashboardData['total centers']}</p>
+          <p>Total donation centers: {dashboardData.totalCenters}</p>
           <h2>Dashboard Categories</h2>
           {dashboardData.categories.length === 0 && <p>No categories yet added.</p>}
 
