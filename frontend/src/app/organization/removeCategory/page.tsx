@@ -16,7 +16,7 @@ function groupsOf(idToken: string): string[] {
     return JSON.parse(atob(payload))['cognito:groups'] ?? []
 }
 
-export default function RemoveCategoryItem() {
+export default function RemoveCategory() {
     const [categoryName, setCategoryName] = React.useState('')
     const [message, setMessage] = React.useState('')
 
@@ -63,8 +63,8 @@ export default function RemoveCategoryItem() {
 
     return (
         <div>
-            <h1>Remove CategoryItems</h1>
-            <p>This permanently deletes a Category Item </p>
+            <h1>Remove Category</h1>
+            <p>This permanently deletes a Category</p>
             <form onSubmit={remove}>
                 <p>Category name to remove<input value={categoryName} onChange={e => setCategoryName(e.target.value)}
                                             required/></p>

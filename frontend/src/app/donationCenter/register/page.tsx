@@ -51,7 +51,7 @@ export default function RegisterDonationCenter() {
   const [message, setMessage] = React.useState('')
 
   async function register(e: React.FormEvent) {
-    e.preventDefault()
+    e.preventDefault() // stop browser from built-in form submission (refreshing while register still happening)
     setMessage('')
     try {
       // Create the account and sign in (skipped if a previous attempt already did this)
