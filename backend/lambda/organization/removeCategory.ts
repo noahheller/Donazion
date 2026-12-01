@@ -24,7 +24,7 @@ const pool = mysql.createPool({
 
 
 export const handler = async (event: any) => {
-  // Caller verified by the Cognito authorizer. Use auth.username / auth.sub 
+  // Caller verified by the Cognito authorizer. Use auth.username / auth.sub
   const auth = requireRole(event, 'Organization')
 
   // assume this will fail until proven that it will succeed.
@@ -95,5 +95,4 @@ export const handler = async (event: any) => {
     return response
 
   // TODO: implement removeCategory
-  // throw new Error('removeCategory is not implemented yet')
 }
