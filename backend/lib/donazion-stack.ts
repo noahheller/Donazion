@@ -182,6 +182,7 @@ export class DonazionStack extends cdk.Stack {
 
         const donorResource = api_endpoint.root.addResource('donor')
         const listDCDonorResource = donorResource.addResource('listDonationCenters')
+        const mapDCDonorResource = donorResource.addResource('mapDonationCenters')
 
 
         // Method responses declare which headers exist...
@@ -347,6 +348,10 @@ export class DonazionStack extends cdk.Stack {
         // Add a GET method to the '/donor/listDonationCenters' resource
         const list_dc_donor_fn = this.makeFunction('ListDCDonorFunction', path.join(__dirname, '..', 'lambda', 'donor', 'listDonationCenters.ts'))
         listDCDonorResource.addMethod('GET', new apigw.LambdaIntegration(list_dc_donor_fn, integration_parameters), response_parameters)
+
+        // Add a POST method to the '/donor/mapDonationCenters' resource (body: { zipCode, radius })
+        const map_dc_donor_fn = this.makeFunction('MapDCDonorFunction', path.join(__dirname, '..', 'lambda', 'donor', 'mapDonationCenters.ts'))
+        mapDCDonorResource.addMethod('POST', new apigw.LambdaIntegration(map_dc_donor_fn, integration_parameters), response_parameters)
 
         // Values the frontend needs (copy into frontend/.env.local)
         new cdk.CfnOutput(this, 'UserPoolId', {value: userPool.userPoolId})
