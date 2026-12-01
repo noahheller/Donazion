@@ -11,7 +11,7 @@
     "@aws-sdk/client-cognito-identity-provider": "^3.1173.0",
     "@types/aws-lambda": "^8.10.164",
     "@types/jest": "^30",
-    "@types/node": "^24.19.2",
+    "@types/node": "^24.19.4",
     "aws-cdk": "^2.1148.1",
     "esbuild": "^0.28.2",
     "jest": "^30",
@@ -23,6 +23,7 @@
     "aws-cdk-lib": "^2.260.0",
     "axios": "^1.21.1",
     "constructs": "^10.5.0",
-    "mysql2": "^3.24.6"
+    "mysql2": "^3.24.6",
+    "zipcodes": "8.0.0"
   }
 }
