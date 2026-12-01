@@ -70,7 +70,7 @@ export const handler = async (event: any) => {
         const catName = event.name
         if (catName !== undefined) {
             if (catName === "") {
-                throw new Error ("empty donation center name in name field")
+                throw new Error ("empty category name in name field")
             }
 
             const cognito_sub = auth.sub
