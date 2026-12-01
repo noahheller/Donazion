@@ -31,10 +31,11 @@ const WaypointMap = dynamic(async () => {
 
     // Leaflet's default icon prepends a guessed folder path to the image URLs, which breaks
     // under Next.js and shows a broken-image box. Use an explicit pin icon instead.
+    const imageUrl = (img: string | { src: string }) => typeof img === 'string' ? img : img.src
     const waypointIcon = L.icon({
-        iconUrl: markerIcon.src,
-        iconRetinaUrl: markerIcon2x.src,
-        shadowUrl: markerShadow.src,
+        iconUrl: imageUrl(markerIcon),
+        iconRetinaUrl: imageUrl(markerIcon2x),
+        shadowUrl: imageUrl(markerShadow),
         iconSize: [25, 41],
         iconAnchor: [12, 41],   // tip of the pin sits on the location
         popupAnchor: [1, -34],
