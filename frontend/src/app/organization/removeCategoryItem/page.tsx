@@ -4,28 +4,8 @@ import React from 'react'
 import axios from "axios"
 import instance from "../../aws"
 
-/**
- * Remove Donation Center page
- *
- * 1. Sign in with Cognito (username or email + password) to get fresh ID and access
- *    tokens, and check that the user is in the DonationCenter group. Asking for the
- *    password again confirms this destructive action.
- * 2. POST /donationCenter/remove with the ID token in the Authorization header.
- *    The Lambda only deletes the donation center's database row.
- * 3. Delete the Cognito login with DeleteUser, using the user's own access token,
- *    and clear the saved 'idToken' from localStorage.
- *
- * Needs these in front/donazion-front/.env.local (values from the CDK stack outputs):
- *   NEXT_PUBLIC_AWS_REGION=us-east-2
- *   NEXT_PUBLIC_USER_POOL_CLIENT_ID=...
- */
-
 const REGION = process.env.NEXT_PUBLIC_AWS_REGION
 const CLIENT_ID = process.env.NEXT_PUBLIC_USER_POOL_CLIENT_ID
-
-// Returned by the Lambda when this account has no donation center row (e.g. a previous
-// attempt removed the row but failed to delete the login). The login is still deleted then.
-const NOT_REGISTERED = 'No donation center is registered'
 
 interface DonationCenter {
     name: string
@@ -90,7 +70,7 @@ export default function RemoveCategoryItem() {
             const body = JSON.parse(response.data.body)
             if (response.data.statusCode === 200) {
                 setMessage(body);
-            } else if (!String(body.error).includes(NOT_REGISTERED)) {
+            } else {
                 setMessage('Error: ' + body.error)
                 return
             }
