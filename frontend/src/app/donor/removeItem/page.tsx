@@ -53,7 +53,7 @@ export default function RemoveItem(){ // React component for removing an item fr
       try {
         const savedBox = window.localStorage.getItem('preparedBox') // get the saved box from localStorage
         if (!savedBox) {
-          setError('Prepare a box before removing items.') // set the error message if there is no saved box
+          setError('No prepared box is saved in this browser.')
           return
         }
 
@@ -128,9 +128,7 @@ export default function RemoveItem(){ // React component for removing an item fr
         <main>
           <h1>Remove Item</h1>
           {error && <p role="alert">{error}</p>}
-          <p>
-            <a href="/donor/prepareBox">Prepare a box</a> before removing items.
-          </p>
+          <p><a href="/donor/prepareBox">Go to Prepare Box</a></p>
         </main>
       )
     }

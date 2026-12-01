@@ -1,162 +1,220 @@
-'use client'                     // NEED THIS to be able to embed HTML in TSX file
+'use client'
+
 import React from 'react'
-import {isAxiosError} from "axios"
-import instance from "../../aws"
+import { isAxiosError } from 'axios'
+import instance from '../../aws'
 
-interface BoxItem { // interface for an item in the box
-    item: string
-    price: number
-    CategoryItem: {
-        name: string
-        lowPrice?: number
-        highPrice?: number
-    }
+interface DonationCenter {
+  name: string
+  location: {
+    lat: number
+    lon: number
+    address: string
+    zipCode?: string
+  }
 }
+
 interface Box {
-    donationCenter: {
-        name: string
-        location: {
-            lat: number
-            lon: number
-            address: string
-            zipCode?: string
-        }
-    }
-    items: BoxItem[]
-    boxPrepared: boolean
+  donationCenter: DonationCenter
+  items: unknown[]
+  boxPrepared: boolean
 }
-interface RemoveItemResponse { // interface for the response from the server when removing an item
-    items?: BoxItem[]
-    statusCode?: number
-    error?: string
-    message?: string
-}
-function isBox(value: unknown): value is Box { // type guard function to check if value is a Box
-    if (typeof value !== 'object' || value === null) return false // check if value is an object and not null
-    const candidate = value as Partial<Box> // cast value to Partial<Box> to check its properties
-    return (
-        candidate.boxPrepared === true && // check if boxPrepared is true
-        typeof candidate.donationCenter?.name === 'string' &&
-        Array.isArray(candidate.items) // check if items is an array
-    ) // return true if all checks pass, otherwise return false
-}
-export default function RemoveItem(){ // React component for removing an item from a box
-    const [box, setBox] = React.useState<Box | null>(null)
-    const [boxLoaded, setBoxLoaded] = React.useState(false)
-    const [itemName, setItemName] = React.useState('') // for the item name input field
-    const [loading, setLoading] = React.useState(false)
-    const [error, setError] = React.useState('') // for error message
-    const [success, setSuccess] = React.useState('') // for success message
 
-    React.useEffect(() => { // useEffect hook to load the prepared box from localStorage when the component mounts
-      try {
-        const savedBox = window.localStorage.getItem('preparedBox') // get the saved box from localStorage
-        if (!savedBox) {
-          setError('Prepare a box before removing items.') // set the error message if there is no saved box
-          return
-        }
-        const parsed: unknown = JSON.parse(savedBox)
-        if (!isBox(parsed)) {
-          setError('The saved box is invalid. Prepare a new box first.')
-          return
-        }
-        setBox(parsed)
-      } catch {
-        setError('Unable to read the saved box. Prepare a new box first.') // set the error message if there is an error reading the saved box
-      } finally {
-        setBoxLoaded(true) // set boxLoaded to true after attempting to load the box, regardless of success or failure
-      }
-    }, []) // empty dependency array means this effect runs only once when the component mounts
-    async function removeItem(event: React.FormEvent<HTMLFormElement>){ // type for the event parameter
-      event.preventDefault()
-      setError('') // clear error message
-      setSuccess('') // clear success message
-      if (!box?.boxPrepared) {
-        setError('Prepare a box before removing items.')
-        return
-      }
-      if (!itemName.trim()){
-        setError('Enter an item name') // trim() removes whitespace from both ends of a string
-        return
-      }
-      try{
-        setLoading(true) // set loading to true while waiting for the response
-        const { data } = await instance.post<RemoveItemResponse>( // makes a POST request to the server
-        'donor/removeItem',
+interface CentersResponse {
+  donationCenters?: DonationCenter[]
+  statusCode?: number
+  error?: string
+  message?: string
+}
+
+interface PrepareBoxResponse {
+  box?: Omit<Box, 'boxPrepared'>
+  statusCode?: number
+  error?: string
+  message?: string
+}
+
+export default function PrepareBox() {
+  const [zipCode, setZipCode] = React.useState('')
+  const [radius, setRadius] = React.useState('')
+  const [centers, setCenters] = React.useState<DonationCenter[]>([])
+  const [selectedCenterName, setSelectedCenterName] = React.useState('')
+  const [preparedBox, setPreparedBox] = React.useState<Box | null>(null)
+  const [searched, setSearched] = React.useState(false)
+  const [findingCenters, setFindingCenters] = React.useState(false)
+  const [preparing, setPreparing] = React.useState(false)
+  const [error, setError] = React.useState('')
+
+  async function findCenters(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setError('')
+    setCenters([])
+    setSelectedCenterName('')
+    setPreparedBox(null)
+    setSearched(false)
+
+    try {
+      setFindingCenters(true)
+      const { data } = await instance.post<CentersResponse>(
+        'donor/mapDonationCenters',
         {
-          items: box.items,
-          item: itemName.trim(),
+          zipCode: zipCode.trim(),
+          radius: Number(radius),
         },
       )
+
       if (data.statusCode && data.statusCode >= 400) {
-        setError(data.error || 'Unable to remove item')
+        setError(data.error || data.message || 'Unable to load donation centers')
         return
       }
-      if (!Array.isArray(data.items)){
-        setError(data.error || data.message || 'Unable to remove item') // if the response is not an array, set the error message
+
+      if (!Array.isArray(data.donationCenters)) {
+        setError(data.error || data.message || 'API did not return donation centers')
         return
       }
-      const updatedBox = { ...box, items: data.items } // create a new box object with the updated items array
-      window.localStorage.setItem('preparedBox', JSON.stringify(updatedBox)) // save the updated box to localStorage
-      setBox(updatedBox)
-      setSuccess(`${itemName.trim()} was removed from the box`) // set the success message
-      setItemName('')
-      } catch (e: unknown){
-        const apiError = isAxiosError<RemoveItemResponse>(e) // check if the error is an AxiosError and extract the response data if it exists
-          ? e.response?.data
-          : undefined
-        setError(
-            apiError?.error ||
-            apiError?.message ||
-            (e instanceof Error ? e.message : 'Unable to remove item') // set the error message based on the type of error
-        )
-      } finally {
-        setLoading(false)
-      }
-    }
-    if (!boxLoaded) {
-      return <p role="status">Loading prepared box...</p> // show a loading message while the box is being loaded
-    }
-    if (!box) {
-      return (
-        <main>
-          <h1>Remove Item</h1>
-          {error && <p role="alert">{error}</p>}
-          <p>
-            <a href="/donor/prepareBox">Prepare a box</a> before removing items.
-          </p>
-        </main>
+
+      setCenters(data.donationCenters)
+      setSearched(true)
+    } catch (e: unknown) {
+      const apiError = isAxiosError<CentersResponse>(e)
+        ? e.response?.data
+        : undefined
+
+      setError(
+        apiError?.error ||
+          apiError?.message ||
+          (e instanceof Error ? e.message : 'Unable to load donation centers'),
       )
+    } finally {
+      setFindingCenters(false)
     }
-    return (
+  }
+
+  async function prepareBox(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setError('')
+    setPreparedBox(null)
+
+    const selectedCenter = centers.find(
+      (center) => center.name === selectedCenterName,
+    )
+
+    if (!selectedCenter) {
+      setError('Select a donation center first')
+      return
+    }
+
+    try {
+      setPreparing(true)
+      const { data } = await instance.post<PrepareBoxResponse>(
+        'donor/prepareBox',
+        { donationCenter: selectedCenter },
+      )
+
+      if (data.statusCode && data.statusCode >= 400) {
+        setError(data.error || data.message || 'Unable to prepare box')
+        return
+      }
+
+      if (!data.box) {
+        setError(data.error || data.message || 'API did not return a prepared box')
+        return
+      }
+
+      const box: Box = {
+        ...data.box,
+        boxPrepared: true,
+      }
+      window.localStorage.setItem('preparedBox', JSON.stringify(box))
+      setPreparedBox(box)
+    } catch (e: unknown) {
+      const apiError = isAxiosError<PrepareBoxResponse>(e)
+        ? e.response?.data
+        : undefined
+
+      setError(
+        apiError?.error ||
+          apiError?.message ||
+          (e instanceof Error ? e.message : 'Unable to prepare box'),
+      )
+    } finally {
+      setPreparing(false)
+    }
+  }
+
+  return (
     <main>
-      <h1>Remove Item</h1>
-      <p>Donation center: {box.donationCenter.name}</p>
+      <h1>Prepare a Donation Box</h1>
+
       {error && <p role="alert">{error}</p>}
-      {success && <p role="status">{success}</p>}
-      <form onSubmit={removeItem}>
-        <label htmlFor="itemName">Item name</label>
-        <input
-          id="itemName"
-          type="text"
-          value={itemName}
-          onChange={(event) => setItemName(event.target.value)}
-        />
-        <button type="submit" disabled={loading}>
-          {loading ? 'Removing...' : 'Remove Item'}
+
+      <form onSubmit={findCenters}>
+        <div>
+          <label htmlFor="zipCode">ZIP code</label>
+          <input
+            id="zipCode"
+            value={zipCode}
+            onChange={(event) => setZipCode(event.target.value)}
+            inputMode="numeric"
+            required
+          />
+        </div>
+
+        <div>
+          <label htmlFor="radius">Search radius (miles)</label>
+          <input
+            id="radius"
+            type="number"
+            min="1"
+            step="1"
+            value={radius}
+            onChange={(event) => setRadius(event.target.value)}
+            required
+          />
+        </div>
+
+        <button type="submit" disabled={findingCenters}>
+          {findingCenters ? 'Finding centers...' : 'Find Donation Centers'}
         </button>
       </form>
-      <h2>Items in Box</h2>
-      {box.items.length === 0 ? (
-        <p>The box is empty.</p>
-      ) : (
-        <ul>
-          {box.items.map((item) => (
-            <li key={item.item}>
-              {item.item} - ${item.price}
-            </li>
-          ))}
-        </ul>
+
+      {searched && centers.length === 0 && (
+        <p>No donation centers were found within that radius.</p>
+      )}
+
+      {centers.length > 0 && (
+        <form onSubmit={prepareBox}>
+          <label htmlFor="donationCenter">Choose a donation center</label>
+          <select
+            id="donationCenter"
+            value={selectedCenterName}
+            onChange={(event) => {
+              setSelectedCenterName(event.target.value)
+              setPreparedBox(null)
+            }}
+            required
+          >
+            <option value="">Select a center</option>
+            {centers.map((center) => (
+              <option key={center.name} value={center.name}>
+                {center.name} — {center.location.address}
+              </option>
+            ))}
+          </select>
+
+          <button type="submit" disabled={preparing}>
+            {preparing ? 'Preparing...' : 'Prepare Box'}
+          </button>
+        </form>
+      )}
+
+      {preparedBox && (
+        <section aria-live="polite">
+          <h2>Box prepared</h2>
+          <p>Assigned to: {preparedBox.donationCenter.name}</p>
+          <p>Address: {preparedBox.donationCenter.location.address}</p>
+          <p>Your box is ready for items.</p>
+        </section>
       )}
     </main>
   )
