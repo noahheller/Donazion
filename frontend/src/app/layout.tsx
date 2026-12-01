@@ -35,7 +35,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Link href="/organization/uploadCategoryItems">Upload Category Items</Link>&nbsp;|&nbsp;
           <Link href="/organization/addCategory">Add Category</Link>&nbsp;|&nbsp;
           <Link href="/organization/removeCategoryItem">Remove Category Item</Link>&nbsp;|&nbsp;
-          <Link href="/donor/listDonationCenters">List Donation Centers</Link>
+          <Link href="/donor/listDonationCenters">List Donation Centers</Link>&nbsp;|&nbsp;
+          <Link href="/donor/prepareBox">Prepare Box</Link>&nbsp;|&nbsp;
+          <Link href="/donor/addItem">Add Item to Box</Link>&nbsp;|&nbsp;
+          <Link href="/donor/removeItem">Remove Item from Box</Link>&nbsp;|&nbsp;
         </nav>
         {children}
       </body>
