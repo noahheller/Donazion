@@ -1,10 +1,8 @@
 'use client'                     // NEED THIS to be able to embed HTML in TSX file
 import React from 'react'
 
-//import axios from "axios"
 import instance from "../../aws"
 
-//const REGION = process.env.NEXT_PUBLIC_AWS_REGION
 const CATEGORY_NOT_EMPTY = 'Database error: Cannot delete or update a parent row: a foreign key constraint fails'
 
 function errorMessage(e: any): string {
