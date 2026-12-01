@@ -17,9 +17,9 @@ interface CategoryList {
 };
 
 interface OrganizationDashboard {
-  username: string;
-  'total centers': number
-  categories: CategoryList[];
+  username: string
+  totalCenters: number
+  categories: CategoryList[]
 }
 
 const dollarCurrency = new Intl.NumberFormat('en-US', {
