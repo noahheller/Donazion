@@ -61,7 +61,7 @@ export const handler = async (event: RequestPayload) => {
   // function that will add wishlist item
   const addWishlistItem = (catItemName:string, dcName:string) => {
       return new Promise((resolve, reject) => {
-          const insertQuery = "INSERT INTO calc.DonationCenters (categoryItemName, centerName) VALUES (?, ?)"
+          const insertQuery = "INSERT INTO calc.WishlistItems (categoryItemName, centerName) VALUES (?, ?)"
 
           pool.query(insertQuery, [catItemName, dcName], (error, insertResult) => {
               if (error) {
@@ -82,7 +82,7 @@ export const handler = async (event: RequestPayload) => {
 
             const cognito_sub = auth.sub
 
-            const dcName  = await findDCName(cognito_sub)    // validate DC does not exist
+            const dcName  = await findDCName(cognito_sub)    // validate DC exists
             if (dcName === undefined) {
               response.error = "Donation Center cannot be found"
               return response
