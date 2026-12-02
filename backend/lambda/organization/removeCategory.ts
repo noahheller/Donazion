@@ -23,7 +23,7 @@ const pool = mysql.createPool({
 
 
 
-export const handler = async (event: any) => {
+export const handler = async (event: RequestPayload) => {
   // Caller verified by the Cognito authorizer. Use auth.username / auth.sub
   const auth = requireRole(event, 'Organization')
 

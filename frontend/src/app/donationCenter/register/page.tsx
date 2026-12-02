@@ -21,7 +21,7 @@ import instance from "../../aws"
 const REGION = process.env.NEXT_PUBLIC_AWS_REGION
 const CLIENT_ID = process.env.NEXT_PUBLIC_USER_POOL_CLIENT_ID
 
-// Calls the Cognito User Pools API directly (the app client has no secret)
+// Calls the Cognito User Pools API directly 
 async function cognito(action: string, body: object) {
   const response = await axios.post(`https://cognito-idp.${REGION}.amazonaws.com/`, body, {
     headers: {
