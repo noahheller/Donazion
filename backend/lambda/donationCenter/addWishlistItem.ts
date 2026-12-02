@@ -28,9 +28,6 @@ const pool = mysql.createPool({
 })
 
 export const handler = async (event: RequestPayload) => {
-  // Caller verified by the Cognito authorizer. Use auth.username / auth.sub
-  const auth = requireRole(event, 'DonationCenter')
-
   // assume this will fail until proven that it will succeed.
   let response:ResponsePayload = { statusCode: 400 }
 
@@ -73,7 +70,9 @@ export const handler = async (event: RequestPayload) => {
       })
   }
 
-  try {
+    try {
+        // Caller verified by the Cognito authorizer. Use auth.username / auth.sub
+        const auth = requireRole(event, 'DonationCenter')
         const catItemName = event.catItemName
         if (catItemName !== undefined) {
             if (catItemName === "") {
