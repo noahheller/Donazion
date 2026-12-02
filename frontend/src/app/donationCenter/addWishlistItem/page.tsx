@@ -4,6 +4,13 @@ import React from 'react'
 import axios from "axios"
 import instance from "../../aws"
 
+const ITEM_DNE = "Database error: Cannot add or update a child row: a foreign key constraint fails (`calc`.`WishlistItems`, CONSTRAINT `WishlistItems_ibfk_1` FOREIGN KEY (`categoryItemName`) REFERENCES `CategoryItems` (`name`))"
+const DUPLICATE_ENTRY = "Database error: Duplicate entry"
+
+function errorMessage(e: any): string {
+  return e?.response?.data?.message ?? e?.message ?? String(e)
+}
+
 export default function AddWishlistItem() {
   const [catItemName, setCatItemName] = React.useState('')
   const [message, setMessage] = React.useState('')
@@ -26,10 +33,21 @@ export default function AddWishlistItem() {
         })
 
         // The Lambda returns HTTP 200 with statusCode 400 for errors it catches itself
-        if (response.data.statusCode === 200) {
-            setMessage(response.data.message)
+        // if (response.data.statusCode === 200) {
+        //     setMessage(response.data.message)
+        // } else {
+        //     setMessage('Error: ' + response.data.error)
+        // }
+
+        const data = response.data
+        if (data.statusCode === 200) {
+            setMessage(data.message)                  // "successfully added wishlist item"
+        } else if (String(data.error).includes(ITEM_DNE)) {
+            setMessage('Error: Please enter valid category item')
+        } else if (String(data.error).includes(DUPLICATE_ENTRY)) {
+            setMessage('Error: Item already in wishlist')
         } else {
-            setMessage('Error: ' + response.data.error)
+            setMessage('Error: ' + data.error)
         }
     } catch (e) {
         setMessage('Error: ' + errorMessage(e))

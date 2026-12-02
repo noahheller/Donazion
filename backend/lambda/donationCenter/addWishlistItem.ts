@@ -99,8 +99,4 @@ export const handler = async (event: RequestPayload) => {
     }
 
     return response
-
-
-  // TODO: implement addWishlistItem
-  // throw new Error('addWishlistItem is not implemented yet')
 }
