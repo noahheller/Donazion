@@ -33,12 +33,6 @@ export default function AddWishlistItem() {
         })
 
         // The Lambda returns HTTP 200 with statusCode 400 for errors it catches itself
-        // if (response.data.statusCode === 200) {
-        //     setMessage(response.data.message)
-        // } else {
-        //     setMessage('Error: ' + response.data.error)
-        // }
-
         const data = response.data
         if (data.statusCode === 200) {
             setMessage(data.message)                  // "successfully added wishlist item"
