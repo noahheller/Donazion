@@ -183,10 +183,14 @@ export class DonazionStack extends cdk.Stack {
         const donorResource = api_endpoint.root.addResource('donor')
         const listDCDonorResource = donorResource.addResource('listDonationCenters')
         const mapDCDonorResource = donorResource.addResource('mapDonationCenters')
+<<<<<<< HEAD
         const prepareBoxDonorResource = donorResource.addResource('prepareBox')
         const addItemDonorResource = donorResource.addResource('addItem')
         const removeItemDonorResource = donorResource.addResource('removeItem')
 
+=======
+        const listByWishDCDonorResource = donorResource.addResource('listDonationCentersByWish')
+>>>>>>> 35e4217cc308a5b72e58c948ebe1c8c0246aaa3a
 
         // Method responses declare which headers exist...
         const corsHeaders = {
@@ -355,6 +359,9 @@ export class DonazionStack extends cdk.Stack {
         // Add a POST method to the '/donor/mapDonationCenters' resource
         const map_dc_donor_fn = this.makeFunction('MapDCDonorFunction', path.join(__dirname, '..', 'lambda', 'donor', 'mapDonationCenters.ts'))
         mapDCDonorResource.addMethod('POST', new apigw.LambdaIntegration(map_dc_donor_fn, integration_parameters), response_parameters)
+        // Add a POST method to the '/donor/listDonationCentersByWish' resource (body: { wish })
+        const list_wish_dc_donor_fn = this.makeFunction('WishDCDonorFunction', path.join(__dirname, '..', 'lambda', 'donor', 'listDonationCentersByWish.ts'))
+        listByWishDCDonorResource.addMethod('POST', new apigw.LambdaIntegration(list_wish_dc_donor_fn, integration_parameters), response_parameters)
 
         // Add a POST method to the '/donor/prepareBox' resource
         const prepare_box_donor_fn = this.makeFunction('PrepareBoxDonorFunction', path.join(__dirname, '..', 'lambda', 'donor', 'prepareBox.ts'))
