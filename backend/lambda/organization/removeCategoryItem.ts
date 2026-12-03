@@ -1,5 +1,5 @@
 import {requireRole} from '../auth'
-import mysql, {ResultSetHeader} from 'mysql2/promise'
+import mysql, {ResultSetHeader, RowDataPacket} from 'mysql2/promise'
 
 const pool = mysql.createPool({
     host: process.env.RDS_HOST,
@@ -18,6 +18,14 @@ export const handler = async (event: any) => { // The main handler function for 
         const name = event.name
         if (!name) {
             throw new Error("Missing Category Item name")
+        }
+
+        // Category item cannot be removed while any donation center has it on their wishlist
+        const [wishlistRows] = await pool.query<RowDataPacket[]>(
+            "SELECT 1 FROM WishlistItems WHERE categoryItemName = ? LIMIT 1", [name])
+
+        if (wishlistRows.length > 0) {
+            throw new Error("Cannot remove Category Item because it is on a Donation Center's wishlist")
         }
 
         // mysql2/promise: query returns a promise, it does NOT take a callback
