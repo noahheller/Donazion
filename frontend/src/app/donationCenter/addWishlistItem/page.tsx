@@ -12,7 +12,7 @@ export default function AddWishlistItem() {
   const [message, setMessage] = React.useState('')
 
   async function register(e: React.FormEvent) {
-    e.preventDefault() // stop browser from built-in form submission (refreshing while register still happening)
+    e.preventDefault() // stop browser from built-in form submission
     setMessage('')
     try {
         // Get token from local storage
