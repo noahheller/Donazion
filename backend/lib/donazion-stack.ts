@@ -183,14 +183,10 @@ export class DonazionStack extends cdk.Stack {
         const donorResource = api_endpoint.root.addResource('donor')
         const listDCDonorResource = donorResource.addResource('listDonationCenters')
         const mapDCDonorResource = donorResource.addResource('mapDonationCenters')
-<<<<<<< HEAD
         const prepareBoxDonorResource = donorResource.addResource('prepareBox')
         const addItemDonorResource = donorResource.addResource('addItem')
         const removeItemDonorResource = donorResource.addResource('removeItem')
-
-=======
         const listByWishDCDonorResource = donorResource.addResource('listDonationCentersByWish')
->>>>>>> 35e4217cc308a5b72e58c948ebe1c8c0246aaa3a
 
         // Method responses declare which headers exist...
         const corsHeaders = {
