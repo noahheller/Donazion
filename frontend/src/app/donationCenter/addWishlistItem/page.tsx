@@ -1,11 +1,7 @@
 'use client'                     // NEED THIS to be able to embed HTML in TSX file
 import React from 'react'
 
-import axios from "axios"
 import instance from "../../aws"
-
-// const ITEM_DNE = "Database error: Cannot add or update a child row: a foreign key constraint fails (`calc`.`WishlistItems`, CONSTRAINT `WishlistItems_ibfk_1` FOREIGN KEY (`categoryItemName`) REFERENCES `CategoryItems` (`name`))"
-// const DUPLICATE_ENTRY = "Database error: Duplicate entry"
 
 function errorMessage(e: any): string {
   return e?.response?.data?.message ?? e?.message ?? String(e)
