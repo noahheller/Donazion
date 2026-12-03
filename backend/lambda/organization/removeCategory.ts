@@ -12,6 +12,8 @@ interface ResponsePayload {
   error?: string
 }
 
+// errors: invalid credentials, category does not exist, category is not empty
+
 // specify credentials. Created OUTSIDE handler, so it can be reused 
 const pool = mysql.createPool({
     host: 	process.env.RDS_HOST!,
@@ -42,8 +44,18 @@ export const handler = async (event: RequestPayload) => {
         const selectQuery = "SELECT name from calc.Category where name=?"
 
         pool.query<CategoryRow[]>(selectQuery, [name], (error, rows) => {
+            // if (error) {
+            //     reject(new Error("Database error: " + error.message))
+            // } else {
+            //     resolve(rows.length === 1)
+            // }
+
             if (error) {
-                reject(new Error("Database error: " + error.message))
+                if (error.errno === 1451) {          // category not empty
+                    reject(new Error(`"${name}" is not an empty category`))
+                } else {
+                    reject(new Error("Database error: " + error.message))
+                }
             } else {
                 resolve(rows.length === 1)
             }
@@ -75,7 +87,7 @@ export const handler = async (event: RequestPayload) => {
 
             const cognito_sub = auth.sub
 
-            const exists  = await checkCategoryExists(catName)    // validate DC does not exist
+            const exists  = await checkCategoryExists(catName)    // validate category exists
             if (!exists) {
                 response.error = "Category does not exist"
                 return response
