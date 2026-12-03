@@ -44,18 +44,8 @@ export const handler = async (event: RequestPayload) => {
         const selectQuery = "SELECT name from calc.Category where name=?"
 
         pool.query<CategoryRow[]>(selectQuery, [name], (error, rows) => {
-            // if (error) {
-            //     reject(new Error("Database error: " + error.message))
-            // } else {
-            //     resolve(rows.length === 1)
-            // }
-
             if (error) {
-                if (error.errno === 1451) {          // category not empty
-                    reject(new Error(`"${name}" is not an empty category`))
-                } else {
-                    reject(new Error("Database error: " + error.message))
-                }
+                reject(new Error("Database error: " + error.message))
             } else {
                 resolve(rows.length === 1)
             }
@@ -70,7 +60,11 @@ export const handler = async (event: RequestPayload) => {
 
         pool.query(deleteQuery, [name], (error, deleteQuery) => {
             if (error) {
-                reject(new Error("Database error: " + error.message))
+                if (error.errno === 1451) {          // category not empty
+                    reject(new Error(`"${name}" is not an empty category`))
+                } else {
+                    reject(new Error("Database error: " + error.message))
+                }
             } else {
                 resolve(deleteQuery)
             }
