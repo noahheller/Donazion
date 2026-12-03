@@ -131,8 +131,7 @@ export const handler = async (event: RequestPayload): Promise<any> => {
 
             const dne  = await checkDCDoesNotExist(dcName)    // validate DC does not exist
             if (!dne) {
-                response.error = "Donation Center already exists"
-                return response
+                throw new Error ("Donation Center already exists")
             }
 
             const added = await addDC(dcName, location.lat, location.lon, location.address, location.zipCode, cognito_sub)

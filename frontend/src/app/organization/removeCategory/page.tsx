@@ -3,8 +3,6 @@ import React from 'react'
 
 import instance from "../../aws"
 
-const CATEGORY_NOT_EMPTY = 'Database error: Cannot delete or update a parent row: a foreign key constraint fails'
-
 function errorMessage(e: any): string {
     return e?.response?.data?.message ?? e?.message ?? String(e)
 }
@@ -51,8 +49,6 @@ export default function RemoveCategory() {
             const data = response.data
             if (data.statusCode === 200) {
                 setMessage(data.message)                  // "successfully deleted"
-            } else if (String(data.error).includes(CATEGORY_NOT_EMPTY)) {
-                setMessage('Error: Category contains items')
             } else {
                 setMessage('Error: ' + data.error)
             }
