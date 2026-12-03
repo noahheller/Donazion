@@ -23,6 +23,8 @@ import instance from "../../aws"
 const REGION = process.env.NEXT_PUBLIC_AWS_REGION
 const CLIENT_ID = process.env.NEXT_PUBLIC_USER_POOL_CLIENT_ID
 
+const TOO_MANY_ATTEMPTS = 'Error: too many attempts. Please wait a few minutes and try again.'
+
 // Calls the Cognito User Pools API directly (the app client has no secret)
 async function cognito(action: string, body: object) {
   const response = await axios.post(`https://cognito-idp.${REGION}.amazonaws.com/`, body, {
@@ -36,6 +38,15 @@ async function cognito(action: string, body: object) {
 
 function errorMessage(e: any): string {
   return e?.response?.data?.message ?? e?.message ?? String(e)
+}
+
+// Cognito limits how many password attempts one user can make in a short time.
+// ChangePassword answers with LimitExceededException ("Attempt limit exceeded..."), and
+// InitiateAuth answers with NotAuthorizedException ("Password attempts exceeded").
+function tooManyAttempts(e: any): boolean {
+  const data = e?.response?.data
+  return Boolean(data?.__type?.includes('LimitExceededException')
+    || data?.message?.includes('attempts exceeded'))
 }
 
 // Reads the cognito:groups claim from an ID token
@@ -71,9 +82,11 @@ export default function ChangePasswordOrganization() {
         AuthParameters: { USERNAME: username, PASSWORD: oldPassword },
       })
     } catch (e: any) {
+      if (tooManyAttempts(e)) {
+        setMessage(TOO_MANY_ATTEMPTS)
       // Cognito answers a wrong username or password with NotAuthorizedException
-      if (e?.response?.data?.__type?.includes('NotAuthorizedException')) {
-        setMessage('Error: incorrect old password') // could also be incorrect username, but not relevant for our front-end
+      } else if (e?.response?.data?.__type?.includes('NotAuthorizedException')) {
+        setMessage('Error: incorrect username or old password') 
       } else {
         setMessage('Error: ' + errorMessage(e))
       }
@@ -107,10 +120,14 @@ export default function ChangePasswordOrganization() {
           ProposedPassword: newPassword,
         })
       } catch (e: any) {
+        if (tooManyAttempts(e)) {
+          setMessage(TOO_MANY_ATTEMPTS)
+          return
+        }
         // Cognito rejects a password that breaks the pool's policy with InvalidPasswordException,
         // e.g. "Password does not conform to policy: Password must have uppercase characters"
         if (e?.response?.data?.__type?.includes('InvalidPasswordException')) {
-          setMessage('Error: ' + errorMessage(e).replace('Password does not conform to policy: ', ''))
+          setMessage('Error: ' + errorMessage(e).replace('Password did not conform with policy: ', ''))
           return
         }
         throw e
