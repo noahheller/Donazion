@@ -39,34 +39,40 @@ export const handler = async (event: RequestPayload) => {
   // function to find Donation Center name from cognito sub
   const findDCName = (cognito_sub: string) => {
     return new Promise<string | undefined>((resolve, reject) => {
-      const selectQuery = "SELECT name from calc.DonationCenters where cognito_sub=?"
+        const selectQuery = "SELECT name from calc.DonationCenters where cognito_sub=?"
 
-      pool.query<DCRow[]>(selectQuery, [cognito_sub], (error, rows) => {
-          if (error) {
-              reject(new Error("Database error: " + error.message))
-          } else {
-              let name = undefined
-              if (rows && rows.length > 0) { 
+        pool.query<DCRow[]>(selectQuery, [cognito_sub], (error, rows) => {
+            if (error) {
+                reject(new Error("Database error: " + error.message))
+            } else {
+                let name = undefined
+                if (rows && rows.length > 0) { 
                 name = rows[0].name 
-              }
-              resolve(name)
-          }
-      })
+                }
+                resolve(name)
+            }
+        })
     })
   }
 
   // function that will add wishlist item
   const addWishlistItem = (catItemName:string, dcName:string) => {
       return new Promise((resolve, reject) => {
-          const insertQuery = "INSERT INTO calc.WishlistItems (categoryItemName, centerName) VALUES (?, ?)"
+            const insertQuery = "INSERT INTO calc.WishlistItems (categoryItemName, centerName) VALUES (?, ?)"
 
-          pool.query(insertQuery, [catItemName, dcName], (error, insertResult) => {
-              if (error) {
-                  reject(new Error("Database error: " + error.message))
-              } else {
-                  resolve(insertResult)
-              }
-          })
+            pool.query(insertQuery, [catItemName, dcName], (error, insertResult) => {
+                if (error) {
+                    if (error.errno === 1062) {          // duplicate entry
+                        reject(new Error(`"${catItemName}" is already in your wishlist`))
+                    } else if (error.errno === 1452) {   // foreign key fails: not a valid category item
+                        reject(new Error(`"${catItemName}" is not a valid category item`))
+                    } else {
+                        reject(new Error("Database error: " + error.message))
+                    }
+                } else {
+                    resolve(insertResult)
+                }
+            })
       })
   }
 
