@@ -7,7 +7,7 @@ function errorMessage(e: any): string {
   return e?.response?.data?.message ?? e?.message ?? String(e)
 }
 
-export default function AddWishlistItem() {
+export default function RemoveWishlistItem() {
     const [wlItemName, setWLItemName] = React.useState('')
     const [message, setMessage] = React.useState('')
 
