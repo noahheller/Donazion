@@ -183,7 +183,7 @@ export class DonazionStack extends cdk.Stack {
         const donorResource = api_endpoint.root.addResource('donor')
         const listDCDonorResource = donorResource.addResource('listDonationCenters')
         const mapDCDonorResource = donorResource.addResource('mapDonationCenters')
-
+        const listByWishDCDonorResource = donorResource.addResource('listDonationCentersByWish')
 
         // Method responses declare which headers exist...
         const corsHeaders = {
@@ -352,6 +352,9 @@ export class DonazionStack extends cdk.Stack {
         // Add a POST method to the '/donor/mapDonationCenters' resource (body: { zipCode, radius })
         const map_dc_donor_fn = this.makeFunction('MapDCDonorFunction', path.join(__dirname, '..', 'lambda', 'donor', 'mapDonationCenters.ts'))
         mapDCDonorResource.addMethod('POST', new apigw.LambdaIntegration(map_dc_donor_fn, integration_parameters), response_parameters)
+        // Add a POST method to the '/donor/listDonationCentersByWish' resource (body: { wish })
+        const list_wish_dc_donor_fn = this.makeFunction('WishDCDonorFunction', path.join(__dirname, '..', 'lambda', 'donor', 'listDonationCentersByWish.ts'))
+        listByWishDCDonorResource.addMethod('POST', new apigw.LambdaIntegration(list_wish_dc_donor_fn, integration_parameters), response_parameters)
 
         // Values the frontend needs (copy into frontend/.env.local)
         new cdk.CfnOutput(this, 'UserPoolId', {value: userPool.userPoolId})
