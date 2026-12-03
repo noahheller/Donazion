@@ -12,6 +12,7 @@
     "@types/aws-lambda": "^8.10.164",
     "@types/jest": "^30",
     "@types/node": "^24.19.4",
+    "@types/zipcodes": "^8.0.5",
     "aws-cdk": "^2.1148.1",
     "esbuild": "^0.28.2",
     "jest": "^30",
