@@ -83,8 +83,7 @@ export const handler = async (event: RequestPayload) => {
 
             const exists  = await checkCategoryExists(catName)    // validate category exists
             if (!exists) {
-                response.error = "Category does not exist"
-                return response
+                throw new Error ("Category does not exist")
             }
 
             const added = await removeCategory(catName)
