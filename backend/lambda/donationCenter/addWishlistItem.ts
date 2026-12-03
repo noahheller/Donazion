@@ -89,8 +89,7 @@ export const handler = async (event: RequestPayload) => {
 
             const dcName  = await findDCName(cognito_sub)    // validate DC exists
             if (dcName === undefined) {
-              response.error = "Donation Center cannot be found"
-              return response
+              throw new Error ("Donation Center cannot be found")
             }
 
             const added = await addWishlistItem(catItemName, dcName)
