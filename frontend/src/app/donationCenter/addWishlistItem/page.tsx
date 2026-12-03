@@ -36,10 +36,6 @@ export default function AddWishlistItem() {
         const data = response.data
         if (data.statusCode === 200) {
             setMessage(data.message)                  // "successfully added wishlist item"
-        // } else if (String(data.error).includes(ITEM_DNE)) {
-        //     setMessage('Error: Please enter valid category item')
-        // } else if (String(data.error).includes(DUPLICATE_ENTRY)) {
-        //     setMessage('Error: Item already in wishlist')
         } else {
             setMessage('Error: ' + data.error)
         }
