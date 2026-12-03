@@ -40,6 +40,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Link href="/organization/addCategory">Add Category</Link>&nbsp;|&nbsp;
           <Link href="/organization/removeCategory">Remove Category</Link>&nbsp;|&nbsp;
           <Link href="/organization/removeCategoryItem">Remove Category Item</Link>&nbsp;|&nbsp;
+          <Link href="/organization/changePassword">Change Password</Link>&nbsp;|&nbsp;
           <br/>
           <Link href="/donor/listDonationCenters">List Donation Centers</Link>&nbsp;|&nbsp;
           <Link href="/donor/listDonationCentersByWish">Search Donation Centers By WishList</Link>&nbsp;|&nbsp;
