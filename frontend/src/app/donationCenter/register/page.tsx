@@ -42,9 +42,11 @@ function errorMessage(e: any): string {
 
 // Looks up the typed address with the Geoapify Geocoding API.
 // Returns the best match (with lat/lon and a formatted address), or null if nothing matches well enough.
-async function verifyAddress(street: string, city: string, zipCode: string, state: string, country: string) {
+// The zip code is NOT sent: a wrong zip would steer the search to that zip, and then it would always
+// "match". Instead the caller compares the zip of the address that was found with the one typed.
+async function verifyAddress(street: string, city: string, state: string, country: string) {
   const params = new URLSearchParams({
-    street, city, postcode: zipCode, state, country,
+    street, city, state, country,
     format: 'json',
     apiKey: GEOAPIFY_API_KEY,
   })
@@ -167,9 +169,17 @@ export default function RegisterDonationCenter() {
 
     try {
       // Check the address and get its coordinates
-      const found = await verifyAddress(street, city, zipCode, state, country)
-      if (!found) {
+      const found = await verifyAddress(street, city, state, country)
+      // Also require that the street itself was found, not just the city
+      if (!found || found.rank.confidence_street_level !== 1) {
         setMessage('Error: we could not find that address. Please check it and try again.')
+        return
+      }
+
+      // Geoapify still finds the address when only the zip is wrong, so compare it ourselves.
+      // Only the first 5 characters, so "01609" matches "01609-2280". Skipped if Geoapify has no zip for the address.
+      if (found.postcode && found.postcode.slice(0, 5) !== zipCode.trim().slice(0, 5)) {
+        setMessage(`Error: the zip code doesn't match that address. Did you mean ${found.postcode.slice(0, 5)}?`)
         return
       }
 
