@@ -187,6 +187,7 @@ export class DonazionStack extends cdk.Stack {
         const prepareBoxDonorResource = donorResource.addResource('prepareBox')
         const addItemDonorResource = donorResource.addResource('addItem')
         const removeItemDonorResource = donorResource.addResource('removeItem')
+        const completeBoxDonationDonorResource = donorResource.addResource('completeBoxDonation')
         const listByWishDCDonorResource = donorResource.addResource('listDonationCentersByWish')
 
         // Method responses declare which headers exist...
@@ -376,6 +377,10 @@ export class DonazionStack extends cdk.Stack {
         // Add a POST method to the '/donor/removeItem' resource
         const remove_item_donor_fn = this.makeFunction('RemoveItemDonorFunction', path.join(__dirname, '..', 'lambda', 'donor', 'removeItem.ts'))
         removeItemDonorResource.addMethod('POST', new apigw.LambdaIntegration(remove_item_donor_fn, integration_parameters), response_parameters)
+
+        // Add a POST method to the '/donor/completeBoxDonation' resource
+        const complete_box_donation_donor_fn = this.makeFunction('CompleteBoxDonationDonorFunction', path.join(__dirname, '..', 'lambda', 'donor', 'completeBoxDonation.ts'))
+        completeBoxDonationDonorResource.addMethod('POST', new apigw.LambdaIntegration(complete_box_donation_donor_fn, integration_parameters), response_parameters)
 
         // Values the frontend needs (copy into frontend/.env.local)
         new cdk.CfnOutput(this, 'UserPoolId', {value: userPool.userPoolId})
