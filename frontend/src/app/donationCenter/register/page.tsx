@@ -50,8 +50,8 @@ async function verifyAddress(street: string, city: string, zipCode: string, stat
   })
   const response = await axios.get(`https://api.geoapify.com/v1/geocode/search?${params}`)
   const results: any[] = response.data.results ?? []
-  // To find a confidence level that works for you, try experimenting with different levels
-  const confidenceLevelToAccept = 0.25
+
+  const confidenceLevelToAccept = 0.25 //can experiment with this levels
   return results.find(r => r.rank.confidence >= confidenceLevelToAccept) ?? null
 }
 
@@ -121,7 +121,7 @@ export default function RegisterDonationCenter() {
         fill(streetInput, setStreet, [p.housenumber, p.street].filter(Boolean).join(' '))
         if (p.postcode) setZipCode(p.postcode)
         fill(cityInput, setCity, p.city)
-        fill(stateInput, setState, p.state)
+        fill(stateInput, setState, p.state_code ?? p.state)
         fill(countryInput, setCountry, p.country)
       })
 
@@ -130,14 +130,14 @@ export default function RegisterDonationCenter() {
         const p = city.properties
         fill(cityInput, setCity, p.city)
         if (p.postcode) setZipCode(p.postcode)
-        fill(stateInput, setState, p.state)
+        fill(stateInput, setState, p.state_code ?? p.state)
         fill(countryInput, setCountry, p.country)
       })
 
       stateInput.on('select', (state: any) => {
         if (!state) return
         const p = state.properties
-        fill(stateInput, setState, p.state)
+        fill(stateInput, setState, p.state_code ?? p.state)
         fill(countryInput, setCountry, p.country)
       })
 
@@ -195,7 +195,7 @@ export default function RegisterDonationCenter() {
       const response = await instance.post('/donationCenter/register', {
         name: name,
         location: {
-          address: `${street}, ${city}, ${state}, ${country}`,
+          address: `${street}, ${city}, ${state}`,
           zipCode: zipCode,
           lat: found.lat,
           lon: found.lon,
