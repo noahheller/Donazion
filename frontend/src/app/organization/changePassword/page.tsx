@@ -1,0 +1,160 @@
+'use client'                     // NEED THIS to be able to embed HTML in TSX file
+import React from 'react'
+
+import axios from "axios"
+import instance from "../../aws"
+
+/**
+ * Change Organization Password page
+ *
+ * 1. Sign in with Cognito (username or email + old password) to get fresh ID and access
+ *    tokens, and check that the user is in the Organization group. A wrong old password
+ *    fails here.
+ * 2. POST /organization/changePassword with the ID token in the Authorization header.
+ *    The Lambda checks the new password (matches the retyped one, differs from the old one).
+ * 3. Change the password with Cognito ChangePassword, using the user's own access token.
+ *    Cognito checks the new password against the pool's password policy.
+ *
+ * Needs these in front/donazion-front/.env.local (values from the CDK stack outputs):
+ *   NEXT_PUBLIC_AWS_REGION=us-east-2
+ *   NEXT_PUBLIC_USER_POOL_CLIENT_ID=...
+ */
+
+const REGION = process.env.NEXT_PUBLIC_AWS_REGION
+const CLIENT_ID = process.env.NEXT_PUBLIC_USER_POOL_CLIENT_ID
+
+const TOO_MANY_ATTEMPTS = 'Error: too many attempts. Please wait a few minutes and try again.'
+
+// Calls the Cognito User Pools API directly (the app client has no secret)
+async function cognito(action: string, body: object) {
+  const response = await axios.post(`https://cognito-idp.${REGION}.amazonaws.com/`, body, {
+    headers: {
+      'Content-Type': 'application/x-amz-json-1.1',
+      'X-Amz-Target': `AWSCognitoIdentityProviderService.${action}`,
+    },
+  })
+  return response.data
+}
+
+function errorMessage(e: any): string {
+  return e?.response?.data?.message ?? e?.message ?? String(e)
+}
+
+// Cognito limits how many password attempts one user can make in a short time.
+// ChangePassword answers with LimitExceededException ("Attempt limit exceeded..."), and
+// InitiateAuth answers with NotAuthorizedException ("Password attempts exceeded").
+function tooManyAttempts(e: any): boolean {
+  const data = e?.response?.data
+  return Boolean(data?.__type?.includes('LimitExceededException')
+    || data?.message?.includes('attempts exceeded'))
+}
+
+// Reads the cognito:groups claim from an ID token
+// this function was AI generated to extract group from token
+function groupsOf(idToken: string): string[] {
+  const payload = idToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+  return JSON.parse(atob(payload))['cognito:groups'] ?? []
+}
+
+export default function ChangePasswordOrganization() {
+  const [username, setUsername] = React.useState('')
+  const [oldPassword, setOldPassword] = React.useState('')
+  const [newPassword, setNewPassword] = React.useState('')
+  const [confirmPassword, setConfirmPassword] = React.useState('')
+
+  const [message, setMessage] = React.useState('')
+
+  async function changePassword(e: React.FormEvent) {
+    e.preventDefault()
+    setMessage('')
+
+    if (newPassword !== confirmPassword) {
+      setMessage('Error: new passwords do not match')
+      return
+    }
+
+    // make sure old password correct by signing in to organization 
+    let auth
+    try {
+      auth = await cognito('InitiateAuth', {
+        ClientId: CLIENT_ID,
+        AuthFlow: 'USER_PASSWORD_AUTH',
+        AuthParameters: { USERNAME: username, PASSWORD: oldPassword },
+      })
+    } catch (e: any) {
+      if (tooManyAttempts(e)) {
+        setMessage(TOO_MANY_ATTEMPTS)
+      // Cognito answers a wrong username or password with NotAuthorizedException
+      } else if (e?.response?.data?.__type?.includes('NotAuthorizedException')) {
+        setMessage('Error: incorrect username or old password') 
+      } else {
+        setMessage('Error: ' + errorMessage(e))
+      }
+      return
+    }
+
+    try {
+      const idToken = auth.AuthenticationResult.IdToken
+      const accessToken = auth.AuthenticationResult.AccessToken
+
+      if (!groupsOf(idToken).includes('Organization')) {
+        setMessage('Error: this account is not an Organization')
+        return
+      }
+
+      const response = await instance.post('/organization/changePassword',
+        { oldPassword, newPassword, confirmPassword },
+        { headers: { Authorization: idToken } },
+      )
+
+      // The Lambda returns HTTP 200 with { statusCode, message?, error? }
+      if (response.data.statusCode !== 200) {
+        setMessage('Error: ' + response.data.error)
+        return
+      }
+
+      try {
+        await cognito('ChangePassword', {
+          AccessToken: accessToken,
+          PreviousPassword: oldPassword,
+          ProposedPassword: newPassword,
+        })
+      } catch (e: any) {
+        if (tooManyAttempts(e)) {
+          setMessage(TOO_MANY_ATTEMPTS)
+          return
+        }
+        // Cognito rejects a password that breaks the pool's policy with InvalidPasswordException,
+        // e.g. "Password does not conform to policy: Password must have uppercase characters"
+        if (e?.response?.data?.__type?.includes('InvalidPasswordException')) {
+          setMessage('Error: ' + errorMessage(e).replace('Password did not conform with policy: ', ''))
+          return
+        }
+        throw e
+      }
+      localStorage.setItem('idToken', idToken)   // stay logged in with the fresh token
+
+      setOldPassword('')
+      setNewPassword('')
+      setConfirmPassword('')
+      setMessage('Password changed')
+    } catch (e) {
+      setMessage('Error: ' + errorMessage(e))
+    }
+  }
+
+  return (
+    <div>
+      <h1>Change Organization Password</h1>
+      <p>New password: at least 8 characters, with an uppercase letter, a lowercase letter, and a number.</p>
+      <form onSubmit={changePassword}>
+        <p>Username or Email: <input value={username} onChange={e => setUsername(e.target.value)} required /></p>
+        <p>Old Password: <input type="password" value={oldPassword} onChange={e => setOldPassword(e.target.value)} required /></p>
+        <p>New Password: <input type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} required /></p>
+        <p>Retype New Password: <input type="password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} required /></p>
+        <button type="submit">Change Password</button>
+      </form>
+      {message && <p>{message}</p>}
+    </div>
+  )
+}

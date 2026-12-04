@@ -171,6 +171,7 @@ export class DonazionStack extends cdk.Stack {
         const removeCategoryItemResource = orgResource.addResource('removeCategoryItem')
         const editCategoryItemResource = orgResource.addResource('editCategoryItem')
         const listDonationCentersOrgResource = orgResource.addResource('listDonationCenters')
+        const changePasswordOrgResource = orgResource.addResource('changePassword')
 
         const dcResource = api_endpoint.root.addResource('donationCenter')
         const registerDCResource = dcResource.addResource('register')
@@ -322,6 +323,11 @@ export class DonazionStack extends cdk.Stack {
         // Add a POST method to the '/organization/listDonationCenters' resource
         const list_donation_centers_org_fn = this.makeFunction('ListDonationCentersOrgFunction', path.join(__dirname, '..', 'lambda', 'organization', 'listDonationCenters.ts'))
         listDonationCentersOrgResource.addMethod('POST', new apigw.LambdaIntegration(list_donation_centers_org_fn, authed_integration_parameters), authed_response_parameters)
+
+        // Add a POST method to the '/organization/changePassword' resource
+        // Only checks the request; the frontend calls Cognito ChangePassword (see changePassword.ts)
+        const change_password_org_fn = this.makeFunction('ChangePasswordOrgFunction', path.join(__dirname, '..', 'lambda', 'organization', 'changePassword.ts'))
+        changePasswordOrgResource.addMethod('POST', new apigw.LambdaIntegration(change_password_org_fn, authed_integration_parameters), authed_response_parameters)
 
         // Add a POST method to the '/donationCenter/register' resource
         const register_dc_fn = this.makeFunction('RegisterDCFunction', path.join(__dirname, '..', 'lambda', 'donationCenter', 'register.ts'))

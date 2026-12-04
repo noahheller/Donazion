@@ -1,10 +1,5 @@
 import mysql from 'mysql2'
 import type { ResultSetHeader, RowDataPacket } from 'mysql2'
-import {
-    CognitoIdentityProviderClient,
-    AdminDeleteUserCommand,
-    UserNotFoundException,
-} from '@aws-sdk/client-cognito-identity-provider'
 import { requireRole } from '../auth'
 
 // define OUTSIDE so it is reused between invocations

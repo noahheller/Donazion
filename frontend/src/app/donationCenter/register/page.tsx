@@ -3,6 +3,8 @@ import React from 'react'
 
 import axios from "axios"
 import instance from "../../aws"
+import type { GeocoderAutocomplete, GeocoderAutocompleteOptions } from '@geoapify/geocoder-autocomplete'
+import '@geoapify/geocoder-autocomplete/styles/minimal.css'
 
 /**
  * Register Donation Center page
@@ -16,12 +18,14 @@ import instance from "../../aws"
  * Needs these in front/donazion-front/.env.local (values from the CDK stack outputs):
  *   NEXT_PUBLIC_AWS_REGION=us-east-2
  *   NEXT_PUBLIC_USER_POOL_CLIENT_ID=...
+ *   NEXT_PUBLIC_GEOAPIFY_API_KEY=...   (from https://myprojects.geoapify.com)
  */
 
 const REGION = process.env.NEXT_PUBLIC_AWS_REGION
 const CLIENT_ID = process.env.NEXT_PUBLIC_USER_POOL_CLIENT_ID
+const GEOAPIFY_API_KEY = process.env.NEXT_PUBLIC_GEOAPIFY_API_KEY ?? ''
 
-// Calls the Cognito User Pools API directly 
+// Calls the Cognito User Pools API directly
 async function cognito(action: string, body: object) {
   const response = await axios.post(`https://cognito-idp.${REGION}.amazonaws.com/`, body, {
     headers: {
@@ -36,24 +40,149 @@ function errorMessage(e: any): string {
   return e?.response?.data?.message ?? e?.message ?? String(e)
 }
 
+// Looks up the typed address with the Geoapify Geocoding API.
+// Returns the best match (with lat/lon and a formatted address), or null if nothing matches well enough.
+// The zip code is NOT sent: a wrong zip would steer the search to that zip, and then it would always
+// "match". Instead the caller compares the zip of the address that was found with the one typed.
+async function verifyAddress(street: string, city: string, state: string, country: string) {
+  const params = new URLSearchParams({
+    street, city, state, country,
+    format: 'json',
+    apiKey: GEOAPIFY_API_KEY,
+  })
+  const response = await axios.get(`https://api.geoapify.com/v1/geocode/search?${params}`)
+  const results: any[] = response.data.results ?? []
+
+  const confidenceLevelToAccept = 0.25 //can experiment with this levels
+  return results.find(r => r.rank.confidence >= confidenceLevelToAccept) ?? null
+}
+
 export default function RegisterDonationCenter() {
   const [username, setUsername] = React.useState('')
   const [email, setEmail] = React.useState('')
   const [password, setPassword] = React.useState('')
 
   const [name, setName] = React.useState('')
-  const [address, setAddress] = React.useState('')
+  const [street, setStreet] = React.useState('')
+  const [city, setCity] = React.useState('')
   const [zipCode, setZipCode] = React.useState('')
-  const [lat, setLat] = React.useState('')
-  const [lon, setLon] = React.useState('')
+  const [state, setState] = React.useState('')
+  const [country, setCountry] = React.useState('')
 
   const [idToken, setIdToken] = React.useState('')   // set once the account exists and is signed in
   const [message, setMessage] = React.useState('')
 
+  // Empty <div>s that Geoapify puts its own <input> boxes into
+  const streetRef = React.useRef<HTMLDivElement>(null)
+  const cityRef = React.useRef<HTMLDivElement>(null)
+  const stateRef = React.useRef<HTMLDivElement>(null)
+  const countryRef = React.useRef<HTMLDivElement>(null)
+
+  React.useEffect(() => {
+    let cancelled = false
+    const created: GeocoderAutocomplete[] = []
+    const containers = [streetRef.current!, cityRef.current!, stateRef.current!, countryRef.current!]
+
+    // Imported here instead of at the top because the library uses `window`,
+    // which doesn't exist while Next.js renders the page on the server
+    import('@geoapify/geocoder-autocomplete').then(({ GeocoderAutocomplete }) => {
+      if (cancelled) return
+
+      // Creates one autocomplete box and keeps its React state in sync with what the user types
+      function make(container: HTMLDivElement, options: GeocoderAutocompleteOptions, setValue: (v: string) => void) {
+        const ac = new GeocoderAutocomplete(container, GEOAPIFY_API_KEY, {
+          skipIcons: true,
+          placeholder: ' ',
+          ...options,
+        })
+        ac.on('input', (value: string) => setValue(value))
+        created.push(ac)
+        return ac
+      }
+
+      // No `type` here so suggestions are full addresses with house numbers (e.g. "100 Institute Road"),
+      // not just street names. allowNonVerified* keeps a typed number/street even if Geoapify doesn't know it.
+      const streetInput = make(containers[0], {
+        allowNonVerifiedHouseNumber: true,
+        allowNonVerifiedStreet: true,
+      }, setStreet)
+      const cityInput = make(containers[1], { type: 'city' }, setCity)
+      const stateInput = make(containers[2], { type: 'state' }, setState)
+      const countryInput = make(containers[3], { type: 'country' }, setCountry)
+
+      // setValue() only changes the box, so also update React state
+      function fill(ac: GeocoderAutocomplete, setValue: (v: string) => void, value: string | undefined) {
+        if (!value) return
+        ac.setValue(value)
+        setValue(value)
+      }
+
+      streetInput.on('select', (street: any) => {
+        if (!street) return
+        const p = street.properties
+        fill(streetInput, setStreet, [p.housenumber, p.street].filter(Boolean).join(' '))
+        if (p.postcode) setZipCode(p.postcode)
+        fill(cityInput, setCity, p.city)
+        fill(stateInput, setState, p.state_code ?? p.state)
+        fill(countryInput, setCountry, p.country)
+      })
+
+      cityInput.on('select', (city: any) => {
+        if (!city) return
+        const p = city.properties
+        fill(cityInput, setCity, p.city)
+        if (p.postcode) setZipCode(p.postcode)
+        fill(stateInput, setState, p.state_code ?? p.state)
+        fill(countryInput, setCountry, p.country)
+      })
+
+      stateInput.on('select', (state: any) => {
+        if (!state) return
+        const p = state.properties
+        fill(stateInput, setState, p.state_code ?? p.state)
+        fill(countryInput, setCountry, p.country)
+      })
+
+      countryInput.on('select', (country: any) => {
+        if (!country) return
+        fill(countryInput, setCountry, country.properties.country)
+      })
+    })
+
+    return () => {
+      cancelled = true
+      created.forEach(ac => ac.destroy())
+      // React dev mode runs effects twice; remove the inputs so we don't end up with two of each
+      containers.forEach(c => { c.innerHTML = '' })
+    }
+  }, [])
+
   async function register(e: React.FormEvent) {
     e.preventDefault() // stop browser from built-in form submission (refreshing while register still happening)
     setMessage('')
+
+    // The Geoapify boxes aren't regular inputs, so `required` doesn't work on them
+    if (!street || !city || !zipCode || !state || !country) {
+      setMessage('Error: please fill in street, city, zip code, state, and country')
+      return
+    }
+
     try {
+      // Check the address and get its coordinates
+      const found = await verifyAddress(street, city, state, country)
+      // Also require that the street itself was found, not just the city
+      if (!found || found.rank.confidence_street_level !== 1) {
+        setMessage('Error: we could not find that address. Please check it and try again.')
+        return
+      }
+
+      // Geoapify still finds the address when only the zip is wrong, so compare it ourselves.
+      // Only the first 5 characters, so "01609" matches "01609-2280". Skipped if Geoapify has no zip for the address.
+      if (found.postcode && found.postcode.slice(0, 5) !== zipCode.trim().slice(0, 5)) {
+        setMessage(`Error: the zip code doesn't match that address. Did you mean ${found.postcode.slice(0, 5)}?`)
+        return
+      }
+
       // Create the account and sign in (skipped if a previous attempt already did this)
       let token = idToken
       if (!token) {
@@ -75,7 +204,12 @@ export default function RegisterDonationCenter() {
 
       const response = await instance.post('/donationCenter/register', {
         name: name,
-        location: { address: address, zipCode: zipCode, lat: Number(lat), lon: Number(lon) },
+        location: {
+          address: `${street}, ${city}, ${state}`,
+          zipCode: zipCode,
+          lat: found.lat,
+          lon: found.lon,
+        },
       }, {
         headers: { Authorization: token },
       })
@@ -91,6 +225,9 @@ export default function RegisterDonationCenter() {
     }
   }
 
+  // Geoapify needs the container to be position: relative so the suggestion list lines up under the box
+  const autocompleteBox: React.CSSProperties = { position: 'relative', display: 'inline-block', width: 300, verticalAlign: 'middle' }
+
   return (
     <div>
       <h1>Register Donation Center</h1>
@@ -101,10 +238,11 @@ export default function RegisterDonationCenter() {
         <p>(at least 8 characters, with uppercase, lowercase, and a digit)</p>
 
         <p>Donation Center Name: <input value={name} onChange={e => setName(e.target.value)} required /></p>
-        <p>Address: <input value={address} onChange={e => setAddress(e.target.value)} required /></p>
+        <div>Street: <div ref={streetRef} style={autocompleteBox} /></div>
+        <div>City: <div ref={cityRef} style={autocompleteBox} /></div>
         <p>Zip Code: <input value={zipCode} onChange={e => setZipCode(e.target.value)} maxLength={5} required /></p>
-        <p>Latitude: <input type="number" step="any" value={lat} onChange={e => setLat(e.target.value)} required /></p>
-        <p>Longitude: <input type="number" step="any" value={lon} onChange={e => setLon(e.target.value)} required /></p>
+        <div>State: <div ref={stateRef} style={autocompleteBox} /></div>
+        <div>Country: <div ref={countryRef} style={autocompleteBox} /></div>
 
         <button type="submit">Register</button>
       </form>
