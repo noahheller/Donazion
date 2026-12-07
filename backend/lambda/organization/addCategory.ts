@@ -83,7 +83,7 @@ export const handler = async (event: unknown) => { // The main handler function 
     [request.name],
   )
   if (existingCategories.length > 0) {
-    throw new Error('category already exists')
+    throw new Error('Category already exists')
   }
   try {
     await pool.execute( // Executes a query to insert the new category into the Category table in the database
@@ -97,7 +97,7 @@ export const handler = async (event: unknown) => { // The main handler function 
       'code' in error &&
       error.code === 'ER_DUP_ENTRY'
     ) {
-      throw new Error('category already exists')
+      throw new Error('Category already exists')
     }
     throw error
   }

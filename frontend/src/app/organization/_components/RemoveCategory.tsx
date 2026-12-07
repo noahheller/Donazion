@@ -3,7 +3,7 @@ import React from 'react'
 
 import instance from "../../aws"
 import { FolderMinus } from 'lucide-react'
-import { Button, Field, Message } from '@/components/ui'
+import { Alert, Button, Field } from '@/components/ui'
 
 function errorMessage(e: any): string {
     return e?.response?.data?.message ?? e?.message ?? String(e)
@@ -18,20 +18,22 @@ function groupsOf(idToken: string): string[] {
 
 export default function RemoveCategory() {
     const [categoryName, setCategoryName] = React.useState('')
-    const [message, setMessage] = React.useState('')
+    const [error, setError] = React.useState('')
+    const [success, setSuccess] = React.useState('')
 
     async function remove(e: React.FormEvent) {
         e.preventDefault()
-        setMessage('')
+        setError('')
+        setSuccess('')
         try {
             const token = localStorage.getItem('idToken')
             if (!token) {
-                setMessage("Error: Please log in as organization first")
+                setError("Please log in as the organization first")
                 return
             }
 
             if (!groupsOf(token).includes('Organization')) {
-                setMessage('Error: this account is not an Organization ')
+                setError('This account is not an organization ')
                 return
             }
 
@@ -50,12 +52,12 @@ export default function RemoveCategory() {
 
             const data = response.data
             if (data.statusCode === 200) {
-                setMessage(data.message)                  // "successfully deleted"
+                setSuccess(data.message)                  // "successfully deleted"
             } else {
-                setMessage('Error: ' + data.error)
+                setError(data.error)
             }
         } catch (e) {
-            setMessage('Error: ' + errorMessage(e))
+            setError(errorMessage(e))
         }
     }
 
@@ -71,7 +73,8 @@ export default function RemoveCategory() {
             <form className="stack" onSubmit={remove}>
                 <Field label="Category name to remove" value={categoryName} onChange={e => setCategoryName(e.target.value)}
                        required/>
-                <Message text={message} />
+                {error && <Alert kind="error">{error}</Alert>}
+                {success && <Alert kind="success">{success}</Alert>}
                 <div>
                     <Button type="submit" variant="danger">Remove Category</Button>
                 </div>

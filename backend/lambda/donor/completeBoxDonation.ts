@@ -93,13 +93,13 @@ export const handler = async (event: RequestPayload): Promise<{
         [boxItem.CategoryItem.name],
       )
       if (categoryRows.length !== 1) {
-        return { statusCode: 400, error: 'Invalid Item provided' }
+        return { statusCode: 400, error: 'Invalid item provided' }
       }
       const category = categoryRows[0]
       const lowPrice = Number(category.lowPrice)
       const highPrice = Number(category.highPrice)
       if (boxItem.price < lowPrice || boxItem.price > highPrice) {
-        return { statusCode: 400, error: 'Invalid Item provided' }
+        return { statusCode: 400, error: 'Invalid item provided' }
       }
       validatedItems.push({
         item: boxItem.item,

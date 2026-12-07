@@ -82,7 +82,7 @@ export const handler = async (event: RequestPayload) => {
         const catItemName = event.catItemName
         if (catItemName !== undefined) {
             if (catItemName === "") {
-                throw new Error ("empty category item name in name field")
+                throw new Error ("Empty category item name in name field")
             }
 
             const cognito_sub = auth.sub
@@ -97,7 +97,7 @@ export const handler = async (event: RequestPayload) => {
             response.statusCode = 200                  // success!
             response.message = "successfully added wishlist item" // change to give back all wishlist items
         } else {
-            throw new Error ("missing Category Item name field") 
+            throw new Error ("Missing Category Item name field") 
         }
     } catch (error) {
         response.error = error instanceof Error ? error.message : String(error) // store error's message whether it is Error object or string/object

@@ -119,14 +119,14 @@ export const handler = async (event: RequestPayload): Promise<any> => {
         const dcName = event.name
         if (dcName !== undefined) {
             if (dcName === "") {
-                throw new Error ("empty donation center name in name field")
+                throw new Error ("Empty donation center name in name field")
             }
 
             const location = event.location 
             const cognito_sub = auth.sub
 
             if (!isLocation(location)) {
-                throw new Error ("invalid location")
+                throw new Error ("Invalid location")
             }
 
             const dne  = await checkDCDoesNotExist(dcName)    // validate DC does not exist
@@ -139,7 +139,7 @@ export const handler = async (event: RequestPayload): Promise<any> => {
             response.statusCode = 200                  // success!
             response.message = "successful registration"
         } else {
-            throw new Error ("missing Donation Center Name field") 
+            throw new Error ("Missing Donation Center Name field") 
         }
     } catch (error) {
         response.error = error instanceof Error ? error.message : String(error) // store error's message whether it is Error object or string/object

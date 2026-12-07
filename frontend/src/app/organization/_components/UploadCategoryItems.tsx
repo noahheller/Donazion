@@ -4,7 +4,7 @@ import React from 'react'
 import axios from "axios"
 import instance from "../../aws"
 import { Plus, Trash2, Upload } from 'lucide-react'
-import { Button, Field, Message } from '@/components/ui'
+import { Alert, Button, Field } from '@/components/ui'
 
 /**
  * Upload Category items page for Organization 
@@ -43,7 +43,8 @@ export default function UploadCategoryItems() {
     { name: '', lowPrice: '', highPrice: ''}
   ])
   const [categories, setCategories] = React.useState<Category[]>([])
-  const [message, setMessage] = React.useState('')
+  const [error, setError] = React.useState('')
+  const [success, setSuccess] = React.useState('')
   const [submitting, setSubmitting] = React.useState(false)
   function updateItem(
     index: number,
@@ -71,10 +72,11 @@ export default function UploadCategoryItems() {
   }
   async function uploadItems(event: React.FormEvent) {
     event.preventDefault()
-    setMessage('')
+    setError('')
+    setSuccess('')
     const categoryName = category.trim()
     if (!categoryName) {
-      setMessage('Error: Category name cannot be empty')
+      setError('Category name cannot be empty')
       return
     }
     const parsedItems: CategoryItem[] = []
@@ -83,18 +85,18 @@ export default function UploadCategoryItems() {
       const lowPrice = Number(item.lowPrice)
       const highPrice = Number(item.highPrice)
       if (!itemName) {
-        setMessage('Error: every item must have a name')
+        setError('Every item must have a name')
         return
       }
       if (item.lowPrice === '' ||item.highPrice === '' ||!Number.isFinite(lowPrice)||!Number.isFinite(highPrice)) {
-        setMessage('Error: Every item must have valid prices')
+        setError('Every item must have valid prices')
         return
       }
       if (lowPrice < 0) {
-        setMessage('Error: low price cannot be negative')
+        setError('Low price cannot be negative')
       }
       if (highPrice < lowPrice) {
-        setMessage(`Error: high price for "${itemName}" cannot be lower than low price`)
+        setError(`High price for "${itemName}" cannot be lower than low price`)
         return
       }
       parsedItems.push({
@@ -105,11 +107,11 @@ export default function UploadCategoryItems() {
     }
     const names = parsedItems.map(item => item.name.toLowerCase())
     if (new Set(names).size !== names.length) {
-      setMessage('Error: Item names must be unique')
+      setError('Item names must be unique')
     }
     const token = localStorage.getItem('idToken')
     if (!token){
-      setMessage('Error: Please log in as organization!!')
+      setError('Please log in as the organization')
       return
     }
     setSubmitting(false)
@@ -127,16 +129,16 @@ export default function UploadCategoryItems() {
         }
       )
       if (response.data.error) {
-        setMessage(`Error: ${response.data.error}`)
+        setError(`${response.data.error}`)
         return
       }
       setCategories(response.data.categories ?? [])
       setItems([
         {name: '', lowPrice: '', highPrice: ''},
       ])
-      setMessage('Category items uploaded successfully!')
+      setSuccess('Category items uploaded successfully!')
     } catch (error) {
-      setMessage(`Error: ${errorMessage(error)}`)
+      setError(`${errorMessage(error)}`)
     } finally {
       setSubmitting(false)
     }
@@ -210,7 +212,8 @@ export default function UploadCategoryItems() {
               <Plus size={16} /> Add Another Item
             </Button>
           </div>
-          <Message text={message} />
+          {error && <Alert kind="error">{error}</Alert>}
+          {success && <Alert kind="success">{success}</Alert>}
           <div>
             <Button type="submit" disabled={submitting}>
               {submitting ? 'Uploading...' : 'Upload Items'}
