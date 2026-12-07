@@ -76,7 +76,7 @@ export const handler = async (event: RequestPayload) => {
         const catName = event.name
         if (catName !== undefined) {
             if (catName === "") {
-                throw new Error ("empty category name in name field")
+                throw new Error ("Empty category name in name field")
             }
 
             const cognito_sub = auth.sub
@@ -91,7 +91,7 @@ export const handler = async (event: RequestPayload) => {
             response.statusCode = 200                  // success!
             response.message = "successfully deleted"
         } else {
-            throw new Error ("missing Category Name field") 
+            throw new Error ("Missing Category Name field") 
         }
     } catch (error) {
         response.error = error instanceof Error ? error.message : String(error) // store error's message whether it is Error object or string/object

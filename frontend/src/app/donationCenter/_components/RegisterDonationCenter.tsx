@@ -3,7 +3,7 @@ import React from 'react'
 
 import axios from "axios"
 import instance from "../../aws"
-import { Button, Field, Message } from '@/components/ui'
+import { Alert, Button, Field } from '@/components/ui'
 import type { GeocoderAutocomplete, GeocoderAutocompleteOptions } from '@geoapify/geocoder-autocomplete'
 import '@geoapify/geocoder-autocomplete/styles/minimal.css'
 
@@ -71,7 +71,8 @@ export default function RegisterDonationCenter({ onRegistered }: { onRegistered?
   const [country, setCountry] = React.useState('')
 
   const [idToken, setIdToken] = React.useState('')   // set once the account exists and is signed in
-  const [message, setMessage] = React.useState('')
+  const [error, setError] = React.useState('')
+  const [success, setSuccess] = React.useState('')
 
   // Empty <div>s that Geoapify puts its own <input> boxes into
   const streetRef = React.useRef<HTMLDivElement>(null)
@@ -172,16 +173,17 @@ export default function RegisterDonationCenter({ onRegistered }: { onRegistered?
 
   async function register(e: React.FormEvent) {
     e.preventDefault() // stop browser from built-in form submission (refreshing while register still happening)
-    setMessage('')
+    setError('')
+    setSuccess('')
 
     // The Geoapify boxes aren't regular inputs, so `required` doesn't work on them
     if (!street || !city || !zipCode || !state || !country) {
-      setMessage('Error: please fill in street, city, zip code, state, and country')
+      setError('Please fill in street, city, zip code, state, and country')
       return
     }
     // The Geoapify box has no maxLength/inputMode, so check the format here (the backend wants exactly 5 digits)
     if (!/^\d{5}$/.test(zipCode.trim())) {
-      setMessage('Error: zip code must be 5 digits')
+      setError('Zip code must be 5 digits')
       return
     }
 
@@ -190,14 +192,14 @@ export default function RegisterDonationCenter({ onRegistered }: { onRegistered?
       const found = await verifyAddress(street, city, state, country)
       // Also require that the street itself was found, not just the city
       if (!found || found.rank.confidence_street_level !== 1) {
-        setMessage('Error: we could not find that address. Please check it and try again.')
+        setError('We could not find that address. Please check it and try again.')
         return
       }
 
       // Geoapify still finds the address when only the zip is wrong, so compare it ourselves.
       // Only the first 5 characters, so "01609" matches "01609-2280". Skipped if Geoapify has no zip for the address.
       if (found.postcode && found.postcode.slice(0, 5) !== zipCode.trim().slice(0, 5)) {
-        setMessage(`Error: the zip code doesn't match that address. Did you mean ${found.postcode.slice(0, 5)}?`)
+        setError(`The zip code doesn't match that address. Did you mean ${found.postcode.slice(0, 5)}?`)
         return
       }
 
@@ -234,13 +236,13 @@ export default function RegisterDonationCenter({ onRegistered }: { onRegistered?
 
       // The Lambda returns HTTP 200 with statusCode 400 for errors it catches itself
       if (response.data.statusCode === 200) {
-        setMessage(response.data.message)
+        setSuccess(response.data.message)
         onRegistered?.(response.data.message)   // let the portal page switch to the signed-in tabs
       } else {
-        setMessage('Error: ' + response.data.error)
+        setError(response.data.error)
       }
     } catch (e) {
-      setMessage('Error: ' + errorMessage(e))
+      setError(errorMessage(e))
     }
   }
 
@@ -270,7 +272,9 @@ export default function RegisterDonationCenter({ onRegistered }: { onRegistered?
           <div className="field"><span>Country</span><div ref={countryRef} className="geo-box" /></div>
         </div>
 
-        <Message text={message} />
+        {error && <Alert kind="error">{error}</Alert>}
+
+        {success && <Alert kind="success">{success}</Alert>}
         <Button type="submit">Register</Button>
       </form>
     </div>

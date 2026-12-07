@@ -4,7 +4,7 @@ import React from 'react'
 import axios from "axios"
 import instance from "../../aws"
 import { Trash2 } from 'lucide-react'
-import { Button, Field, Message } from '@/components/ui'
+import { Alert, Button, Field } from '@/components/ui'
 
 const REGION = process.env.NEXT_PUBLIC_AWS_REGION
 const CLIENT_ID = process.env.NEXT_PUBLIC_USER_POOL_CLIENT_ID
@@ -38,20 +38,22 @@ function groupsOf(idToken: string): string[] {
 
 export default function RemoveCategoryItem() {
     const [categoryItemName, setCategoryItemName] = React.useState('')
-    const [message, setMessage] = React.useState('')
+    const [error, setError] = React.useState('')
+    const [success, setSuccess] = React.useState('')
 
     async function remove(e: React.FormEvent) {
         e.preventDefault()
-        setMessage('')
+        setError('')
+        setSuccess('')
         try {
             const token = localStorage.getItem('idToken')
             if (!token) {
-                setMessage("Error: Please log in as organization first")
+                setError("Please log in as the organization first")
                 return
             }
 
             if (!groupsOf(token).includes('Organization')) {
-                setMessage('Error: this account is not an Organization ')
+                setError('This account is not an organization ')
                 return
             }
 
@@ -71,13 +73,13 @@ export default function RemoveCategoryItem() {
             // The Lambda returns HTTP 200 with { statusCode, body } where body is a JSON string
             const body = JSON.parse(response.data.body)
             if (response.data.statusCode === 200) {
-                setMessage(body);
+                setSuccess(body);
             } else {
-                setMessage('Error: ' + body.error)
+                setError(body.error)
                 return
             }
         } catch (e) {
-            setMessage('Error: ' + errorMessage(e))
+            setError(errorMessage(e))
         }
     }
 
@@ -93,7 +95,8 @@ export default function RemoveCategoryItem() {
             <form className="stack" onSubmit={remove}>
                 <Field label="Category Item name" value={categoryItemName} onChange={e => setCategoryItemName(e.target.value)}
                        required/>
-                <Message text={message} />
+                {error && <Alert kind="error">{error}</Alert>}
+                {success && <Alert kind="success">{success}</Alert>}
                 <div>
                     <Button type="submit" variant="danger">Remove Category Item</Button>
                 </div>

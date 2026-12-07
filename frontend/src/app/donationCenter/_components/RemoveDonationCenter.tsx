@@ -4,7 +4,7 @@ import React from 'react'
 import axios from "axios"
 import instance from "../../aws"
 import { Trash2 } from 'lucide-react'
-import { Button, Field, Message } from '@/components/ui'
+import { Alert, Button, Field } from '@/components/ui'
 
 /**
  * Remove Donation Center page
@@ -61,12 +61,15 @@ export default function RemoveDonationCenter() {
   const [password, setPassword] = React.useState('')
   const [confirmed, setConfirmed] = React.useState(false)
 
-  const [message, setMessage] = React.useState('')
+  const [error, setError] = React.useState('')
+
+  const [success, setSuccess] = React.useState('')
   const [remaining, setRemaining] = React.useState<DonationCenter[] | null>(null)   // list returned after removal
 
   async function remove(e: React.FormEvent) {
     e.preventDefault()
-    setMessage('')
+    setError('')
+    setSuccess('')
     setRemaining(null)
     try {
       const auth = await cognito('InitiateAuth', {
@@ -78,7 +81,7 @@ export default function RemoveDonationCenter() {
       const accessToken = auth.AuthenticationResult.AccessToken
 
       if (!groupsOf(idToken).includes('DonationCenter')) {
-        setMessage('Error: this account is not a Donation Center')
+        setError('This account is not a donation center')
         return
       }
 
@@ -91,7 +94,7 @@ export default function RemoveDonationCenter() {
       if (response.data.statusCode === 200) {
         setRemaining(body.donationCenters)
       } else if (!String(body.error).includes(NOT_REGISTERED)) {
-        setMessage('Error: ' + body.error)
+        setError(body.error)
         return
       }
 
@@ -102,9 +105,9 @@ export default function RemoveDonationCenter() {
       setUsername('')
       setPassword('')
       setConfirmed(false)
-      setMessage('Donation Center removed')
+      setSuccess('Donation Center removed')
     } catch (e) {
-      setMessage('Error: ' + errorMessage(e))
+      setError(errorMessage(e))
     }
   }
 
@@ -125,7 +128,8 @@ export default function RemoveDonationCenter() {
             <input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} required />
             I understand this cannot be undone
           </label>
-          <Message text={message} />
+          {error && <Alert kind="error">{error}</Alert>}
+          {success && <Alert kind="success">{success}</Alert>}
           <div>
             <Button type="submit" variant="danger" disabled={!confirmed}>Remove Donation Center</Button>
           </div>
