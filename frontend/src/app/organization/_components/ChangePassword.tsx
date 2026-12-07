@@ -4,7 +4,7 @@ import React from 'react'
 import axios from "axios"
 import instance from "../../aws"
 import { LockKeyhole } from 'lucide-react'
-import { Button, Field, Message } from '@/components/ui'
+import { Alert, Button, Field } from '@/components/ui'
 
 /**
  * Change Organization Password page
@@ -25,7 +25,7 @@ import { Button, Field, Message } from '@/components/ui'
 const REGION = process.env.NEXT_PUBLIC_AWS_REGION
 const CLIENT_ID = process.env.NEXT_PUBLIC_USER_POOL_CLIENT_ID
 
-const TOO_MANY_ATTEMPTS = 'Error: too many attempts. Please wait a few minutes and try again.'
+const TOO_MANY_ATTEMPTS = 'Too many attempts. Please wait a few minutes and try again.'
 
 // Calls the Cognito User Pools API directly (the app client has no secret)
 async function cognito(action: string, body: object) {
@@ -64,14 +64,17 @@ export default function ChangePasswordOrganization() {
   const [newPassword, setNewPassword] = React.useState('')
   const [confirmPassword, setConfirmPassword] = React.useState('')
 
-  const [message, setMessage] = React.useState('')
+  const [error, setError] = React.useState('')
+
+  const [success, setSuccess] = React.useState('')
 
   async function changePassword(e: React.FormEvent) {
     e.preventDefault()
-    setMessage('')
+    setError('')
+    setSuccess('')
 
     if (newPassword !== confirmPassword) {
-      setMessage('Error: new passwords do not match')
+      setError('New passwords do not match')
       return
     }
 
@@ -85,12 +88,12 @@ export default function ChangePasswordOrganization() {
       })
     } catch (e: any) {
       if (tooManyAttempts(e)) {
-        setMessage(TOO_MANY_ATTEMPTS)
+        setError(TOO_MANY_ATTEMPTS)
       // Cognito answers a wrong username or password with NotAuthorizedException
       } else if (e?.response?.data?.__type?.includes('NotAuthorizedException')) {
-        setMessage('Error: incorrect username or old password') 
+        setError('Incorrect username or old password') 
       } else {
-        setMessage('Error: ' + errorMessage(e))
+        setError(errorMessage(e))
       }
       return
     }
@@ -100,7 +103,7 @@ export default function ChangePasswordOrganization() {
       const accessToken = auth.AuthenticationResult.AccessToken
 
       if (!groupsOf(idToken).includes('Organization')) {
-        setMessage('Error: this account is not an Organization')
+        setError('This account is not an organization')
         return
       }
 
@@ -111,7 +114,7 @@ export default function ChangePasswordOrganization() {
 
       // The Lambda returns HTTP 200 with { statusCode, message?, error? }
       if (response.data.statusCode !== 200) {
-        setMessage('Error: ' + response.data.error)
+        setError(response.data.error)
         return
       }
 
@@ -123,13 +126,13 @@ export default function ChangePasswordOrganization() {
         })
       } catch (e: any) {
         if (tooManyAttempts(e)) {
-          setMessage(TOO_MANY_ATTEMPTS)
+          setError(TOO_MANY_ATTEMPTS)
           return
         }
         // Cognito rejects a password that breaks the pool's policy with InvalidPasswordException,
         // e.g. "Password does not conform to policy: Password must have uppercase characters"
         if (e?.response?.data?.__type?.includes('InvalidPasswordException')) {
-          setMessage('Error: ' + errorMessage(e).replace('Password did not conform with policy: ', ''))
+          setError(errorMessage(e).replace('Password did not conform with policy: ', ''))
           return
         }
         throw e
@@ -139,9 +142,9 @@ export default function ChangePasswordOrganization() {
       setOldPassword('')
       setNewPassword('')
       setConfirmPassword('')
-      setMessage('Password changed')
+      setSuccess('Password changed')
     } catch (e) {
-      setMessage('Error: ' + errorMessage(e))
+      setError(errorMessage(e))
     }
   }
 
@@ -159,7 +162,8 @@ export default function ChangePasswordOrganization() {
         <Field label="Old Password" type="password" value={oldPassword} onChange={e => setOldPassword(e.target.value)} autoComplete="current-password" required />
         <Field label="New Password" type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} autoComplete="new-password" required />
         <Field label="Retype New Password" type="password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} autoComplete="new-password" required />
-        <Message text={message} />
+        {error && <Alert kind="error">{error}</Alert>}
+        {success && <Alert kind="success">{success}</Alert>}
         <div>
           <Button type="submit">Change Password</Button>
         </div>

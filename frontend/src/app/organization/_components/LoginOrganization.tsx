@@ -4,7 +4,7 @@ import React from 'react'
 import axios from "axios"
 import instance from "../../aws"
 import { ShieldCheck } from 'lucide-react'
-import { Button, Field, Message } from '@/components/ui'
+import { Alert, Button, Field } from '@/components/ui'
 
 /**
  * Login Organization Center page
@@ -45,11 +45,13 @@ function groupsOf(idToken: string): string[] {
 export default function LoginOrganization({ onLogin }: { onLogin?: () => void }) {
     const [username, setUsername] = React.useState('')
     const [password, setPassword] = React.useState('')
-    const [message, setMessage] = React.useState('')
+    const [error, setError] = React.useState('')
+    const [success, setSuccess] = React.useState('')
 
     async function login(e: React.FormEvent) {
         e.preventDefault()
-        setMessage('')
+        setError('')
+        setSuccess('')
         try {
             const result = await cognito('InitiateAuth', {
                 ClientId: CLIENT_ID,
@@ -59,15 +61,15 @@ export default function LoginOrganization({ onLogin }: { onLogin?: () => void })
             const token = result.AuthenticationResult.IdToken
 
             if (!groupsOf(token).includes('Organization')) {
-                setMessage('Error: this account is not a Organization')
+                setError('This account is not an organization')
                 return
             }
 
             localStorage.setItem('idToken', token)   // so other pages can make authorized API calls
-            setMessage('Successful login')
+            setSuccess('Successful login')
             onLogin?.()   // let the portal page switch to the signed-in tabs
         } catch (e) {
-            setMessage('Error: ' + errorMessage(e))
+            setError(errorMessage(e))
         }
     }
 
@@ -79,7 +81,8 @@ export default function LoginOrganization({ onLogin }: { onLogin?: () => void })
             <form onSubmit={login}>
                 <Field label="Username or Email" value={username} onChange={e => setUsername(e.target.value)} autoComplete="username" required />
                 <Field label="Password" type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="current-password" required />
-                <Message text={message} />
+                {error && <Alert kind="error">{error}</Alert>}
+                {success && <Alert kind="success">{success}</Alert>}
                 <Button type="submit">Log In</Button>
             </form>
         </div>

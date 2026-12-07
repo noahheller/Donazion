@@ -3,7 +3,7 @@ import React from 'react'
 
 import instance from "../../aws"
 import { Trash2 } from 'lucide-react'
-import { Button, Message } from '@/components/ui'
+import { Alert, Button } from '@/components/ui'
 
 function errorMessage(e: any): string {
   return e?.response?.data?.message ?? e?.message ?? String(e)
@@ -11,16 +11,18 @@ function errorMessage(e: any): string {
 
 export default function RemoveWishlistItem() {
     const [wlItemName, setWLItemName] = React.useState('')
-    const [message, setMessage] = React.useState('')
+    const [error, setError] = React.useState('')
+    const [success, setSuccess] = React.useState('')
 
     async function remove(e: React.FormEvent) {
         e.preventDefault() // stop browser from built-in form submission
-        setMessage('')
+        setError('')
+        setSuccess('')
         try {
             // Get token from local storage
             const token = localStorage.getItem('idToken')
             if (!token) {
-                setMessage("Error: Please log in as a donation center first")
+                setError("Please log in as a donation center first")
                 return
             }
 
@@ -33,12 +35,12 @@ export default function RemoveWishlistItem() {
             // The Lambda returns HTTP 200 with statusCode 400 for errors it catches itself
             const data = response.data
             if (data.statusCode === 200) {
-                setMessage(data.message)                  // "successfully removed wishlist item"
+                setSuccess(data.message)                  // "successfully removed wishlist item"
             } else {
-                setMessage('Error: ' + data.error)
+                setError(data.error)
             }
         } catch (e) {
-            setMessage('Error: ' + errorMessage(e))
+            setError(errorMessage(e))
         }
     }
 
@@ -57,7 +59,8 @@ export default function RemoveWishlistItem() {
             value={wlItemName} onChange={e => setWLItemName(e.target.value)} required />
           <Button type="submit" variant="secondary">Remove from Wishlist</Button>
         </div>
-        <Message text={message} />
+        {error && <Alert kind="error">{error}</Alert>}
+        {success && <Alert kind="success">{success}</Alert>}
       </form>
     </section>
   )

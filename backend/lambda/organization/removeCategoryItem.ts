@@ -25,7 +25,7 @@ export const handler = async (event: any) => { // The main handler function for 
             "SELECT 1 FROM WishlistItems WHERE categoryItemName = ? LIMIT 1", [name])
 
         if (wishlistRows.length > 0) {
-            throw new Error("Cannot remove Category Item because it is on a Donation Center's wishlist")
+            throw new Error(`Cannot remove "${name}" because it is on a donation center's wishlist`)
         }
 
         // mysql2/promise: query returns a promise, it does NOT take a callback
@@ -33,10 +33,10 @@ export const handler = async (event: any) => { // The main handler function for 
             "DELETE FROM CategoryItems WHERE name = ?", [name])
 
         if (deleteResult.affectedRows === 0) {
-            throw new Error("No Category items exist with that name")
+            throw new Error("No category items exist with that name")
         }
         code = 200
-        result = `Successfully deleted Category Item with name: ${name}`
+        result = `Successfully deleted category item with name: ${name}`
     } catch (error) {
         result = {error: error instanceof Error ? error.message : String(error)}
         code = 400
