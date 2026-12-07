@@ -6,7 +6,7 @@ import { Heart, Menu, X } from 'lucide-react'
 
 const links = [
   { href: '/', label: 'Find centers' },
-  { href: '/donor/box/', label: 'Your box' },
+  { href: '/donor/box/', label: 'Make a donation' },
   { href: '/donationCenter/', label: 'Donation centers' },
   { href: '/organization/', label: 'Organization' },
 ]
