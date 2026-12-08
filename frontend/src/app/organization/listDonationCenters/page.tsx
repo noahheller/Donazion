@@ -22,7 +22,7 @@ interface DonationCenterResponse {
   message?: string
   donationCenters: DonationCenter[];
   page: number
-  totalPage: number
+  totalPages: number
 }
 
 const currency = new Intl.NumberFormat('en-US', {
@@ -41,8 +41,14 @@ export default function ListDonationCenters({ organization = false }: { organiza
 
     async function loadDonationCenters() {
       try {
+        const token = localStorage.getItem('idToken');
+        if (!token) {
+          throw new Error('No authentication found, need to log in Organization');
+        }
+
         setLoading(true)
-        const { data } = await instance.get("organization/listDonationCenters", { signal: controller.signal })
+        const { data } = await instance.post<DonationCenterResponse>('organization/listDonationCenters',
+  { page }, { headers: { Authorization: token }, signal: controller.signal })
 
         if(data?.error || (data?.statusCode ?? 200) >= 400) {
           setError(data?.error || 'Unable to load donation centers')
@@ -53,10 +59,7 @@ export default function ListDonationCenters({ organization = false }: { organiza
         }
 
         if(!controller.signal.aborted) {
-          setDonationCenters({
-            ...data,
-            donationCenters: data.donationCenters
-          })
+          setDonationCenters(data)
         }
       } catch (e) {
         if (controller.signal.aborted) {
@@ -79,7 +82,7 @@ export default function ListDonationCenters({ organization = false }: { organiza
     void loadDonationCenters()
       return () => controller.abort()
 
-  }, [organization, page])
+  }, [page])
 
   function goToPage(nextPage: number) {
     setPage(nextPage)
@@ -101,23 +104,19 @@ export default function ListDonationCenters({ organization = false }: { organiza
                     <p>lat: {center.location.lat}, lon: {center.location.lon}</p>
                     <p>address: {center.location.address}</p>
                     <p>zipCode: {center.location.zipCode}</p>
-                    {organization && center.items !== undefined && center.inventoryValue !== undefined && (
-                        <>
-                            <p>Items: {center.items}</p>
-                            <p>Inventory Value: {currency.format(center.inventoryValue)}</p>
-                        </>
-                    )}
+                        <p>Items: {center.items ?? 0}</p>
+                        <p>Inventory Value: {currency.format(center.inventoryValue ?? 0)}</p>
                 </li>
             ))}
         </ul>
 
-        {donationCenters && (donationCenters.totalPage > 1 || donationCenters.page > 1) && (
+        {donationCenters && (donationCenters.totalPages > 1 || donationCenters.page > 1) && (
             <div>
                 {donationCenters.page > 1 && (
                     <button onClick={() => goToPage(donationCenters.page - 1)}>Previous</button>
                 )}
-                <span>Page {donationCenters.page} of {donationCenters.totalPage}</span>
-                {donationCenters.page < donationCenters.totalPage && (
+                <span>Page {donationCenters.page} of {donationCenters.totalPages}</span>
+                {donationCenters.page < donationCenters.totalPages && (
                     <button onClick={() => goToPage(donationCenters.page + 1)}>Next</button>
                 )}
             </div>
