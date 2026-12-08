@@ -51,9 +51,9 @@ export default function ListDonationCenters() {
         }
 
         if(!controller.signal.aborted) {
-          setDonationCenters(data.donationCenters)
+          setDonationCenters(data)
         }
-      } catch (e: unknown) {
+      } catch (e) {
         if (controller.signal.aborted) {
           return
         }
@@ -86,8 +86,11 @@ export default function ListDonationCenters() {
     <main>
       <h1>List Donation Centers</h1>
       {error && <p role="alert">{error}</p>}
-      {loading && !error && <p role="status">Loading donation centers...</p>}
-      {centers?.donationCenters.length === 0 && !loading && <p>No donation centers have been registered.</p>}
+      {!centers && !error && <p role="status">Loading donation centers...</p>}
+      {centers?.totalPage === 0 && <p>No donation centers have been registered.</p>}
+      {centers && centers.totalPage > 0 && centers.donationCenters.length === 0 && (
+        <p>No donation centers on this page.</p>
+      )}
 
       <ul>
         {centers?.donationCenters.map((center) => (

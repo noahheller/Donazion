@@ -58,7 +58,7 @@ export default function ListDonationCenters({ organization = false }: { organiza
             donationCenters: data.donationCenters
           })
         }
-      } catch (e: unknown) {
+      } catch (e) {
         if (controller.signal.aborted) {
           return
         }
