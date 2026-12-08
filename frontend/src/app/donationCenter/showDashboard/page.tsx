@@ -93,7 +93,7 @@ export default function ShowDashboard() {
   return (
     <main>
       <h1>Donation Center Dashboard</h1>
-      {error && <p style={{ color: 'red' }}>{error}</p>}
+      {error && <p>{error}</p>}
       {!dashboardData && !error && <p role = "status">Loading dashboard...</p>}
 
       {dashboardData && (
