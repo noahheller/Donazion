@@ -15,16 +15,21 @@ interface DonationCenter {
 }
 
 interface DonationCenterResponse {
-  donationCenters?: DonationCenter[];
+  donationCenters: DonationCenter[];
   statusCode?: number
   error?: string
   message?: string
+  page: number
+  totalPage: number
 }
 
-const PAGE_SIZE = 6;
+const currency = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD'
+})
 
 export default function ListDonationCenters() {
-  const [centers, setDonationCenters] = React.useState<DonationCenter[] | null>(null)
+  const [centers, setDonationCenters] = React.useState<DonationCenterResponse | null>(null)
   const [loading, setLoading] = React.useState<boolean>(true)
   const [error, setError] = React.useState('')
   const [page, setPage] = React.useState(1)
@@ -69,47 +74,45 @@ export default function ListDonationCenters() {
     void loadDonationCenters()
       return () => controller.abort()
 
-  }, [])
+  }, [page])
 
-  const totalPage = centers ? Math.ceil(centers.length / PAGE_SIZE) : 1
-  const start = (page - 1) * PAGE_SIZE
-  const onSiteCenters = centers?.slice(start, start + PAGE_SIZE) ?? []
+  function goToPage(nextPage: number) {
+    setPage(nextPage)
+    setError('')
+    setDonationCenters(null)
+  }
 
   return (
     <main>
       <h1>List Donation Centers</h1>
-
       {error && <p role="alert">{error}</p>}
       {loading && !error && <p role="status">Loading donation centers...</p>}
-      {centers?.length === 0 && <p>No donation centers have been registered.</p>}
+      {centers?.donationCenters.length === 0 && !loading && <p>No donation centers have been registered.</p>}
 
-      {onSiteCenters.length > 0 && (
-        <ul>
-          {onSiteCenters.map((center) => (
-            <li key={center.name}>
-              <h2>{center.name}</h2>
-                <p>lat: {center.location.lat}, lon: {center.location.lon}</p>
-                <p>address: {center.location.address}</p>
-                <p>zipCode: {center.location.zipCode}</p>
-            </li>
-          ))}
-        </ul>
-      )}
+      <ul>
+        {centers?.donationCenters.map((center) => (
+          <li key={center.name}>
+            <h2>{center.name}</h2>
+            <p>lat: {center.location.lat}, lon: {center.location.lon}</p>
+            <p>address: {center.location.address}</p>
+            <p>zipCode: {center.location.zipCode}</p>
+          </li>
+        ))}
+      </ul>
 
-      {totalPage > 1 && (
-        <nav area-label="Donation Centers">
-          <button onClick={() => setPage((p) => Math.max(p - 1, 1))} disabled={page === 1}>
-            Previous
-          </button>
-          <span>
-            {page} of {totalPage}
-          </span>
-          <button onClick={() => setPage((p) => Math.min(p + 1, totalPage))} disabled={page === totalPage}>
-            Next
-          </button>
-        </nav>
+      {centers && (centers.totalPage > 1 || centers.page > 1) && (
+        <div>
+          {centers.page > 1 && (
+            <button onClick={() => goToPage(centers.page - 1)}>Previous</button>
+          )}
+          <span>Page {centers.page} of {centers.totalPage}</span>
+          {centers.page < centers.totalPage && (
+            <button onClick={() => goToPage(centers.page + 1)}>Next</button>
+          )}
+        </div>
       )}
     </main>
   )
 }
+
 

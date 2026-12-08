@@ -9,18 +9,25 @@ const pool = createPool({
   connectionLimit: 2,
 });
 
+const PAGE_SIZE = 6;
+
 type CenterRow = RowDataPacket & {
   name: string
   lat: number
   lon: number
   address: string
   zipCode: string
-};
-
-type OrganizationDonationCenterRow = CenterRow & {
   items: number | string
   inventoryValue: number
 };
+
+
+interface ResponsePayload {
+  statusCode: number,
+  message? : string,   // always exists
+  error?: string
+}
+
 
 function mapCenter(row: CenterRow) {
   return {
@@ -34,26 +41,43 @@ function mapCenter(row: CenterRow) {
   };
 }
 
+type CountRow = RowDataPacket & {
+  totalCenters: number | string
+};
+
 const centersColumn = 'dc.name, dc.lat, dc.lon, dc.address, dc.zip_code AS zipCode'
 
-export const handler = async (event: any) => {
+export const handler = async (event: unknown) => {
   const auth = requireRole(event, 'Organization')
 
+  const { page = 1 } = event as { page?: number };
+  if(typeof page !== 'number' || page < 1) {
+    return {
+      statusCode: 400,
+      message: 'Invalid page number'
+    }
+  }
   try{
-  const [rows] = await pool.execute<OrganizationDonationCenterRow[]>(
-    `SELECT ${centersColumn},
-           COALESCE(inv.items, 0) AS items,
-           COALESCE(inv.inventoryValue, 0) AS inventoryValue
-    FROM DonationCenters dc
-    LEFT JOIN (
-      SELECT dc_name, COUNT(*) AS items, SUM(price) AS inventoryValue
-      FROM Items
-      GROUP BY dc_name
-    ) inv ON inv.dc_name = dc.name
-    ORDER BY dc.name`
+  const [counts] = await pool.execute<CountRow[]>(
+    `SELECT COUNT(*) AS totalCenters FROM DonationCenters dc`
+  );
+
+  const [rows] = await pool.execute<CenterRow[]>(
+    `SELECT ${centersColumn}, COUNT(i.dcName) AS items, COALESCE(SUM(i.price), 0) AS inventoryValue
+    FROM (
+      SELECT name, lat, lon, address, zip_code
+      FROM DonationCenters
+      ORDER BY name
+      LIMIT ? OFFSET ?
+    ) dc
+    LEFT JOIN Items i ON i.dcName = dc.name
+    GROUP BY dc.name, dc.lat, dc.lon, dc.address, dc.zip_code
+    ORDER BY dc.name`, [PAGE_SIZE, (page - 1) * PAGE_SIZE]
   );
 
   return {
+    statusCode: 200,
+    message: 'Success',
     donationCenters:rows.map((row) => ({
       name: row.name,
       location: {
@@ -65,12 +89,13 @@ export const handler = async (event: any) => {
       items: row.items,
       inventoryValue: Number(row.inventoryValue),
     })),
+    page,
+    totalPage: Math.ceil(Number(counts[0].totalCenters) / PAGE_SIZE)
   }
-
 }
-  catch (error: unknown) {
-        const message = error instanceof Error ? error.message : String(error) //store error message
-        console.error('organization/listDonationCenters:', message)
-        throw new Error('Unable to load donation centers')
-    }
+  catch (error) {
+      const message = error instanceof Error ? error.message : String(error) //store error message
+      console.error('organization/listDonationCenters:', message)
+      return { statusCode: 400, error: 'Unable to load donation centers' }
+  }
 }
