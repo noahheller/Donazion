@@ -137,7 +137,7 @@ export const handler = async (event: RequestPayload): Promise<any> => {
             const added = await addDC(dcName, location.lat, location.lon, location.address, location.zipCode, cognito_sub)
 
             response.statusCode = 200                  // success!
-            response.message = "successful registration"
+            response.message = "Successful registration"
         } else {
             throw new Error ("Missing Donation Center Name field") 
         }
