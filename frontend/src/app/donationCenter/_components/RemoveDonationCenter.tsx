@@ -56,7 +56,7 @@ function groupsOf(idToken: string): string[] {
   return JSON.parse(atob(payload))['cognito:groups'] ?? []
 }
 
-export default function RemoveDonationCenter() {
+export default function RemoveDonationCenter({ onRemoved } : { onRemoved?: () => void}) {
   const [username, setUsername] = React.useState('')
   const [password, setPassword] = React.useState('')
   const [confirmed, setConfirmed] = React.useState(false)
