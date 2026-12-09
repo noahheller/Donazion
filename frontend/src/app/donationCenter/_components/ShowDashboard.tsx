@@ -132,7 +132,7 @@ export default function ShowDashboard() {
                   <p>Items this center is asking for and their value range.</p>
                 </div>
               </div>
-              {dashboardData.wishlist.length === 0 && <Empty title="No items in wishlist." />}
+              {dashboardData.wishlist.length === 0 && <Empty title={page === 1 ? 'No items in wishlist.' : 'No wishlist items on this page.'} />}
               <ul className="simple-list">
                 {dashboardData.wishlist.map((item) => (
                   <li key={item.name}>
@@ -150,7 +150,7 @@ export default function ShowDashboard() {
                   <p>The latest items donated to this center.</p>
                 </div>
               </div>
-              {dashboardData.recentDonations.length === 0 && <Empty title="No recent donations." />}
+              {dashboardData.recentDonations.length === 0 && <Empty title={page === 1 ? 'No recent donations.' : 'No recent donations on this page.'} />}
               <ul className="simple-list">
                 {dashboardData.recentDonations.map((donation) => (
                   <li key={donation.name}>

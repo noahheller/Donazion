@@ -67,7 +67,7 @@ export default function ListInventory() {
     return () => {
         controller.abort()
     }
-  }, [])
+  }, [page])
 
   function goToPage(nextPage: number) {
     setError('');
