@@ -38,14 +38,14 @@ export const handler = async (event: unknown) => {
     `SELECT COUNT(*) AS totalItems
     FROM Items i
     JOIN DonationCenters dc ON dc.name = i.dcName
-    WHERE dc.name = ?`, [auth.sub])
+    WHERE dc.cognito_sub = ?`, [auth.sub])
 
   const [rows] = await pool.execute<InventoryRow[]>(
     `SELECT i.name, ci.category, i.price AS value
     FROM Items i
     JOIN DonationCenters dc ON dc.name = i.dcName
     JOIN CategoryItems ci ON ci.name = i.categoryItem
-    WHERE dc.name = ?
+    WHERE dc.cognito_sub = ?
     ORDER BY i.name
     LIMIT ? OFFSET ?`, [auth.sub, PAGE_SIZE, (page - 1) * PAGE_SIZE])
 

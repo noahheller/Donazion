@@ -11,20 +11,22 @@ interface CategoryItem {
   highPrice: number
 }
 
-interface CategoryList {
-  name: string
-  items: CategoryItem[]
-};
-
 interface DonationCenterDashboard {
-  username: string
-  totalCenters: number
-  categories: CategoryList[]
+  statusCode: 200
+  name: string
+  inventoryCount: number
+  inventoryValue: number
+  wishlist: CategoryItem[]
+  recentDonations: {
+    name: string
+    price: number
+    categoryItem: CategoryItem
+  }[]
   page:number
   totalPages:number
 }
 
-const dollarCurrency = new Intl.NumberFormat('en-US', {
+const currency = new Intl.NumberFormat('en-US', {
   style: 'currency',
   currency: 'USD'
 });
@@ -51,28 +53,36 @@ export default function ShowDashboard() {
           throw new Error('No authentication found, need to log in Donation Center');
         }
 
-        const response = await instance.post<DonationCenterDashboard & ApiError> (
+        const { data } = await instance.post<DonationCenterDashboard & ApiError> (
           '/donationCenter/showDashboard',
-          {},
+          { page },
           {headers: {Authorization: token},
            signal: controller.signal,
           },
         )
 
-        if (response.data.error || (response.data.statusCode ?? 200) >= 400) {
-          throw new Error(response.data.error ?? response.data.message ?? 'Unable to load the dashboard.')
+        if(data.error || (data.statusCode !== 200)) {
+          throw new Error(data.error ?? data.message ?? 'Unable to load the dashboard.')
+        }
+
+        if(!Array.isArray(data.wishlist) || !Array.isArray(data.recentDonations)) {
+          throw new Error('Invalid dashboard data received.');
         }
 
         if(!controller.signal.aborted) {
-          setDashboardData(response.data);
+          setDashboardData(data);
         }
 
       } catch (e) {
         if (controller.signal.aborted) {
           return
         }
-        const apiError = isAxiosError(e) ? e.response?.data?.message : String(e);
-        setError(apiError);
+        const apiError = isAxiosError<ApiError>(e) ? e.response?.data : undefined;
+        setError(
+          apiError?.error ??
+          apiError?.message ??
+          (e instanceof Error ? e.message : 'Unable to load dashboard'),
+        );
       } finally {
         setLoading(false);
       }
@@ -82,7 +92,7 @@ export default function ShowDashboard() {
     return () => {
       controller.abort()
     }
-  }, [])
+  }, [page])
 
   function goToPage(nextPage: number) {
     setError('');
@@ -93,41 +103,49 @@ export default function ShowDashboard() {
   return (
     <main>
       <h1>Donation Center Dashboard</h1>
-      {error && <p>{error}</p>}
+      {error && <p role="alert">{error}</p>}
       {!dashboardData && !error && <p role = "status">Loading dashboard...</p>}
 
       {dashboardData && (
         <div>
-          <p>Currently signed in as {dashboardData.username}</p>
-          <p>Total donation centers: {dashboardData.totalCenters}</p>
-          <h2>Dashboard Categories</h2>
-          {dashboardData.categories.length === 0 && <p>No categories yet added.</p>}
+          <h2>Dashboard Data</h2>
+          <p>Inventory count: {dashboardData.inventoryCount}</p>
+          <p>Inventory value: {currency.format(dashboardData.inventoryValue)}</p>
 
-          {dashboardData.categories.map((categoryList) => (
-            <div key={categoryList.name}>
-              <h3>{categoryList.name}</h3>
-              {categoryList.items.length === 0 ? (<p>No items in this category.</p>) : (
-              <ul>
-                {categoryList.items.map((category) => (
-                  <li key={category.name}>
-                    {category.name} : {dollarCurrency.format(category.lowPrice)} - {dollarCurrency.format(category.highPrice)}
-                  </li>
-                ))}
-              </ul>
-              )}
-            </div>
-          ))}
+          <section>
+            <h2>Wishlist</h2>
+            {dashboardData.wishlist.length === 0 && <p>No items in wishlist.</p>}
+            <ul>
+              {dashboardData.wishlist.map((item) => (
+                <li key={item.name}>
+                  {item.name} : {currency.format(item.lowPrice)} - {currency.format(item.highPrice)}
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section>
+            <h2>Recent Donations</h2>
+            {dashboardData.recentDonations.length === 0 && <p>No recent donations.</p>}
+            <ul>
+              {dashboardData.recentDonations.map((donation) => (
+                <li key={donation.name}>
+                  {donation.name} : {currency.format(donation.price)}
+                </li>
+              ))}
+            </ul>
+          </section>
 
           {(dashboardData.totalPages > 1 || page > 1) && (
-            <div>
-              <button onClick={() => goToPage(page - 1)} disabled={page === 1}>
-                Previous
-              </button>
-              <span> {page} of {dashboardData.totalPages} </span>
-              <button onClick={() => goToPage(page + 1)} disabled={page === dashboardData.totalPages}>
-                Next
-              </button>
-            </div>
+            <nav>
+              {page > 1 && (
+                <button onClick={() => goToPage(page - 1)}>Previous</button>
+              )}
+              <span>Page {page} of {dashboardData.totalPages}</span>
+              {page < dashboardData.totalPages && (
+                <button onClick={() => goToPage(page + 1)}>Next</button>
+              )}
+            </nav>
           )}
         </div>
       )}
