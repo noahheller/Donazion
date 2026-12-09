@@ -20,7 +20,7 @@ interface DonationCenterResponse {
   error?: string
   message?: string
   page: number
-  totalPage: number
+  totalPages: number
 }
 
 const currency = new Intl.NumberFormat('en-US', {
@@ -40,7 +40,7 @@ export default function ListDonationCenters() {
     async function loadDonationCenters() {
       try {
         setLoading(true)
-        const { data } = await instance.get("donor/listDonationCenters", { signal: controller.signal })
+        const { data } = await instance.post("donor/listDonationCenters", { page:page }, { signal: controller.signal })
 
         if(data?.error || (data?.statusCode ?? 200) >= 400) {
           setError(data?.error || 'Unable to load donation centers')
@@ -87,8 +87,8 @@ export default function ListDonationCenters() {
       <h1>List Donation Centers</h1>
       {error && <p role="alert">{error}</p>}
       {!centers && !error && <p role="status">Loading donation centers...</p>}
-      {centers?.totalPage === 0 && <p>No donation centers have been registered.</p>}
-      {centers && centers.totalPage > 0 && centers.donationCenters.length === 0 && (
+      {centers?.totalPages === 0 && <p>No donation centers have been registered.</p>}
+      {centers && centers.totalPages > 0 && centers.donationCenters.length === 0 && (
         <p>No donation centers on this page.</p>
       )}
 
@@ -103,13 +103,13 @@ export default function ListDonationCenters() {
         ))}
       </ul>
 
-      {centers && (centers.totalPage > 1 || centers.page > 1) && (
+      {centers && (centers.totalPages > 1 || centers.page > 1) && (
         <div>
           {centers.page > 1 && (
             <button onClick={() => goToPage(centers.page - 1)}>Previous</button>
           )}
-          <span>Page {centers.page} of {centers.totalPage}</span>
-          {centers.page < centers.totalPage && (
+          <span>Page {centers.page} of {centers.totalPages}</span>
+          {centers.page < centers.totalPages && (
             <button onClick={() => goToPage(centers.page + 1)}>Next</button>
           )}
         </div>
