@@ -114,7 +114,9 @@ export default function ShowDashboard() {
 
           <section>
             <h2>Wishlist</h2>
-            {dashboardData.wishlist.length === 0 && <p>No items in wishlist.</p>}
+            {dashboardData.wishlist.length === 0 && (
+                <p> {page === 1 ? 'No items in wishlist.' : 'No wishlist items on this page.'}</p>
+            )}
             <ul>
               {dashboardData.wishlist.map((item) => (
                 <li key={item.name}>
@@ -126,7 +128,9 @@ export default function ShowDashboard() {
 
           <section>
             <h2>Recent Donations</h2>
-            {dashboardData.recentDonations.length === 0 && <p>No recent donations.</p>}
+            {dashboardData.recentDonations.length === 0 && (
+                <p> {page === 1 ? 'No recent donations.' : 'No recent donations on this page.'}</p>
+                )}
             <ul>
               {dashboardData.recentDonations.map((donation) => (
                 <li key={donation.name}>

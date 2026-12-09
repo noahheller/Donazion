@@ -53,7 +53,7 @@ export default function ShowDashboard() {
 
         const response = await instance.post<OrganizationDashboard & ApiError> (
           '/organization/showDashboard',
-          {},
+          { page },
           {headers: {Authorization: token},
            signal: controller.signal,
           },
@@ -74,7 +74,9 @@ export default function ShowDashboard() {
         const apiError = isAxiosError(e) ? e.response?.data?.message : String(e);
         setError(apiError);
       } finally {
-        setLoading(false);
+        if(!controller.signal.aborted) {
+          setLoading(false);
+        }
       }
     }
 
@@ -82,7 +84,7 @@ export default function ShowDashboard() {
     return () => {
       controller.abort()
     }
-  }, [])
+  }, [page])
 
   function goToPage(nextPage: number) {
     setError('');
