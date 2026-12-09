@@ -102,7 +102,7 @@ export const handler = async (event: RequestPayload) => {
     }
     if (wlItem !== undefined) {
         if (wlItem === "") {
-            throw new Error ("empty wishlist item name in name field")
+            throw new Error ("Empty wishlist item name in name field")
         }
 
         const exists  = await checkWLItemExists(wlItem, dcName)    // validate wishlist item exists for this DC
@@ -113,9 +113,9 @@ export const handler = async (event: RequestPayload) => {
         const removed = await removeWishlistItem(wlItem, dcName)
 
         response.statusCode = 200                  // success!
-        response.message = "successfully removed wishlist item"
+        response.message = "Successfully removed wishlist item"
     } else {
-        throw new Error ("missing Wishlist Item Name field") 
+        throw new Error ("Missing Wishlist Item Name field") 
     }
   } catch (error) {
       response.error = error instanceof Error ? error.message : String(error) // store error's message whether it is Error object or string/object
