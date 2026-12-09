@@ -88,8 +88,9 @@ export const handler = async (event: unknown) => {
       username: auth.username,
       totalCenters: Number(totals[0]?.totalCenters),
       categories: [...categories.values()],
-      ...(page === undefined ? {} : { page, totalPages: Math.ceil(Number(totals[0]?.totalCategories) / PAGE_SIZE) })
-    }
+      page,
+      totalPages: Math.ceil(Number(totals[0]?.totalCategories) / PAGE_SIZE) }
+
   }
      catch (error) {
         const message = error instanceof Error ? error.message : String(error) //store error message
