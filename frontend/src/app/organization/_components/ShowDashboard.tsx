@@ -3,7 +3,7 @@ import React from 'react'
 
 import { isAxiosError } from "axios"
 import instance from "../../aws"
-import { Building2, FolderTree, User } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Building2, FolderTree, User } from 'lucide-react'
 import { Alert, Empty } from '@/components/ui'
 
 
@@ -22,6 +22,8 @@ interface OrganizationDashboard {
   username: string
   totalCenters: number
   categories: CategoryList[]
+  page:number
+  totalPages:number
 }
 
 const dollarCurrency = new Intl.NumberFormat('en-US', {
@@ -37,6 +39,7 @@ interface ApiError {
 
 export default function ShowDashboard() {
   const [dashboardData, setDashboardData] = React.useState<OrganizationDashboard | null>(null);
+  const [page, setPage] = React.useState(1);
   const [loading, setLoading] = React.useState<boolean>(true);
   const [error, setError] = React.useState('');
 
@@ -82,6 +85,12 @@ export default function ShowDashboard() {
       controller.abort()
     }
   }, [])
+
+  function goToPage(nextPage: number) {
+    setError('');
+    setDashboardData(null);
+    setPage(nextPage);
+  }
 
   return (
     <div className="stack">
@@ -131,6 +140,18 @@ export default function ShowDashboard() {
                 </div>
               ))}
             </div>
+
+            {(dashboardData.totalPages > 1 || page > 1) && (
+              <nav className="pagination" aria-label="Dashboard categories">
+                <button aria-label="Previous" onClick={() => goToPage(page - 1)} disabled={page === 1}>
+                  <ArrowLeft size={17} />
+                </button>
+                <span>{page} of {dashboardData.totalPages}</span>
+                <button aria-label="Next" onClick={() => goToPage(page + 1)} disabled={page === dashboardData.totalPages}>
+                  <ArrowRight size={17} />
+                </button>
+              </nav>
+            )}
           </section>
         </>
       )}

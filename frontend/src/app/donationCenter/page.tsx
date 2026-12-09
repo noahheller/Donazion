@@ -1,20 +1,24 @@
 'use client'
 import React from 'react'
-import { LogIn, LogOut, Plus, Settings, Trash2, UserPlus } from 'lucide-react'
+import { ChartBar, LogIn, LogOut, Package, Plus, Settings, Trash2, UserPlus } from 'lucide-react'
 import { getSession, signOut, usernameOf } from '@/lib/auth'
 import { useSession } from '@/lib/useSession'
 import { useHashTab } from '@/lib/useHashTab'
 import { Alert, Button, Tabs } from '@/components/ui'
 import LoginDonationCenter from './_components/LoginDonationCenter'
 import RegisterDonationCenter from './_components/RegisterDonationCenter'
+import ShowDashboard from './_components/ShowDashboard'
+import ListInventory from './_components/ListInventory'
 import AddWishlistItem from './_components/AddWishlistItem'
 import RemoveWishlistItem from './_components/RemoveWishlistItem'
 import RemoveDonationCenter from './_components/RemoveDonationCenter'
 
 const SIGNED_OUT_TABS = ['login', 'register'] as const
-const SIGNED_IN_TABS = ['addWishlistItem', 'removeWishlistItem', 'remove'] as const
+const SIGNED_IN_TABS = ['dashboard', 'listInventory', 'addWishlistItem', 'removeWishlistItem', 'remove'] as const
 
 const SIGNED_IN_INFO: Record<(typeof SIGNED_IN_TABS)[number], { label: string; icon: React.ReactNode }> = {
+  dashboard: { label: 'Dashboard', icon: <ChartBar size={16} /> },
+  listInventory: { label: 'Inventory', icon: <Package size={16} /> },
   addWishlistItem: { label: 'Add wishlist item', icon: <Plus size={16} /> },
   removeWishlistItem: { label: 'Remove wishlist item', icon: <Trash2 size={16} /> },
   remove: { label: 'Remove center', icon: <Settings size={16} /> },
@@ -23,7 +27,7 @@ const SIGNED_IN_INFO: Record<(typeof SIGNED_IN_TABS)[number], { label: string; i
 export default function DonationCenterPortal() {
   const { token, setToken, ready } = useSession('DonationCenter')
   const [outTab, selectOutTab] = useHashTab(SIGNED_OUT_TABS, 'login')
-  const [inTab, selectInTab] = useHashTab(SIGNED_IN_TABS, 'addWishlistItem')
+  const [inTab, selectInTab] = useHashTab(SIGNED_IN_TABS, 'dashboard')
   const [notice, setNotice] = React.useState('')
 
   if (!ready) {
@@ -74,6 +78,8 @@ export default function DonationCenterPortal() {
         <Tabs value={inTab} onChange={selectInTab} options={SIGNED_IN_TABS.map((t) => ({ value: t, ...SIGNED_IN_INFO[t] }))} />
       </div>
 
+      {inTab === 'dashboard' && <ShowDashboard />}
+      {inTab === 'listInventory' && <ListInventory />}
       {inTab === 'addWishlistItem' && <AddWishlistItem />}
       {inTab === 'removeWishlistItem' && <RemoveWishlistItem />}
       {inTab === 'remove' && <RemoveDonationCenter />}

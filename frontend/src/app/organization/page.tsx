@@ -1,26 +1,30 @@
 'use client'
 import React from 'react'
-import { ChartBar, FolderMinus, FolderPlus, LockKeyhole, LogOut, Trash2, Upload } from 'lucide-react'
+import { Building2, ChartBar, FolderMinus, FolderPlus, LockKeyhole, LogOut, Pencil, Trash2, Upload } from 'lucide-react'
 import { getSession, signOut, usernameOf } from '@/lib/auth'
 import { useSession } from '@/lib/useSession'
 import { useHashTab } from '@/lib/useHashTab'
 import { Button, Tabs } from '@/components/ui'
 import LoginOrganization from './_components/LoginOrganization'
 import ShowDashboard from './_components/ShowDashboard'
+import ListDonationCenters from './_components/ListDonationCenters'
 import AddCategory from './_components/AddCategory'
 import RemoveCategory from './_components/RemoveCategory'
 import UploadCategoryItems from './_components/UploadCategoryItems'
+import EditCategoryItem from './_components/EditCategoryItem'
 import RemoveCategoryItem from './_components/RemoveCategoryItem'
 import ChangePassword from './_components/ChangePassword'
 
-const TABS = ['dashboard', 'addCategory', 'removeCategory', 'uploadCategoryItems', 'removeCategoryItem', 'changePassword'] as const
+const TABS = ['dashboard', 'listDonationCenters', 'addCategory', 'removeCategory', 'uploadCategoryItems', 'editCategoryItem', 'removeCategoryItem', 'changePassword'] as const
 type Tab = (typeof TABS)[number]
 
 const TAB_INFO: Record<Tab, { label: string; icon: React.ReactNode }> = {
   dashboard: { label: 'Dashboard', icon: <ChartBar size={16} /> },
+  listDonationCenters: { label: 'Donation centers', icon: <Building2 size={16} /> },
   addCategory: { label: 'Add category', icon: <FolderPlus size={16} /> },
   removeCategory: { label: 'Remove category', icon: <FolderMinus size={16} /> },
   uploadCategoryItems: { label: 'Upload items', icon: <Upload size={16} /> },
+  editCategoryItem: { label: 'Edit item', icon: <Pencil size={16} /> },
   removeCategoryItem: { label: 'Remove item', icon: <Trash2 size={16} /> },
   changePassword: { label: 'Password', icon: <LockKeyhole size={16} /> },
 }
@@ -58,9 +62,11 @@ export default function OrganizationPortal() {
       </div>
 
       {tab === 'dashboard' && <ShowDashboard />}
+      {tab === 'listDonationCenters' && <ListDonationCenters />}
       {tab === 'addCategory' && <AddCategory />}
       {tab === 'removeCategory' && <RemoveCategory />}
       {tab === 'uploadCategoryItems' && <UploadCategoryItems />}
+      {tab === 'editCategoryItem' && <EditCategoryItem />}
       {tab === 'removeCategoryItem' && <RemoveCategoryItem />}
       {tab === 'changePassword' && <ChangePassword />}
     </main>

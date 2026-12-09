@@ -357,7 +357,7 @@ export class DonazionStack extends cdk.Stack {
 
         // Add a GET method to the '/donor/listDonationCenters' resource
         const list_dc_donor_fn = this.makeFunction('ListDCDonorFunction', path.join(__dirname, '..', 'lambda', 'donor', 'listDonationCenters.ts'))
-        listDCDonorResource.addMethod('GET', new apigw.LambdaIntegration(list_dc_donor_fn, integration_parameters), response_parameters)
+        listDCDonorResource.addMethod('POST', new apigw.LambdaIntegration(list_dc_donor_fn, integration_parameters), response_parameters)
 
         // Add a POST method to the '/donor/mapDonationCenters' resource
         const map_dc_donor_fn = this.makeFunction('MapDCDonorFunction', path.join(__dirname, '..', 'lambda', 'donor', 'mapDonationCenters.ts'))

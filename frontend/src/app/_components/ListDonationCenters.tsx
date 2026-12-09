@@ -18,16 +18,16 @@ interface DonationCenter {
 }
 
 interface DonationCenterResponse {
-  donationCenters?: DonationCenter[];
+  donationCenters: DonationCenter[];
   statusCode?: number
   error?: string
   message?: string
+  page: number
+  totalPages: number
 }
 
-const PAGE_SIZE = 6;
-
 export default function ListDonationCenters() {
-  const [centers, setDonationCenters] = React.useState<DonationCenter[] | null>(null)
+  const [centers, setDonationCenters] = React.useState<DonationCenterResponse | null>(null)
   const [loading, setLoading] = React.useState<boolean>(true)
   const [error, setError] = React.useState('')
   const [page, setPage] = React.useState(1)
@@ -38,7 +38,7 @@ export default function ListDonationCenters() {
     async function loadDonationCenters() {
       try {
         setLoading(true)
-        const { data } = await instance.get("donor/listDonationCenters", { signal: controller.signal })
+        const { data } = await instance.post("donor/listDonationCenters", { page:page }, { signal: controller.signal })
 
         if(data?.error || (data?.statusCode ?? 200) >= 400) {
           setError(data?.error || 'Unable to load donation centers')
@@ -49,9 +49,9 @@ export default function ListDonationCenters() {
         }
 
         if(!controller.signal.aborted) {
-          setDonationCenters(data.donationCenters)
+          setDonationCenters(data)
         }
-      } catch (e: unknown) {
+      } catch (e) {
         if (controller.signal.aborted) {
           return
         }
@@ -72,35 +72,40 @@ export default function ListDonationCenters() {
     void loadDonationCenters()
       return () => controller.abort()
 
-  }, [])
+  }, [page])
 
-  const totalPage = centers ? Math.ceil(centers.length / PAGE_SIZE) : 1
-  const start = (page - 1) * PAGE_SIZE
-  const onSiteCenters = centers?.slice(start, start + PAGE_SIZE) ?? []
+  function goToPage(nextPage: number) {
+    setPage(nextPage)
+    setError('')
+    setDonationCenters(null)
+  }
 
   return (
     <div>
       {error && <Alert kind="error">{error}</Alert>}
-      {loading && !error && <p className="loading" role="status">Loading donation centers...</p>}
-      {centers?.length === 0 && <Empty title="No donation centers have been registered." />}
+      {!centers && !error && <p className="loading" role="status">Loading donation centers...</p>}
+      {centers?.totalPages === 0 && <Empty title="No donation centers have been registered." />}
+      {centers && centers.totalPages > 0 && centers.donationCenters.length === 0 && (
+        <Empty title="No donation centers on this page." />
+      )}
 
-      {onSiteCenters.length > 0 && (
+      {centers && centers.donationCenters.length > 0 && (
         <div className="center-grid">
-          {onSiteCenters.map((center, index) => (
+          {centers.donationCenters.map((center, index) => (
             <CenterCard key={center.name} index={index} center={center} />
           ))}
         </div>
       )}
 
-      {totalPage > 1 && (
+      {centers && (centers.totalPages > 1 || centers.page > 1) && (
         <nav className="pagination" aria-label="Donation Centers">
-          <button aria-label="Previous" onClick={() => setPage((p) => Math.max(p - 1, 1))} disabled={page === 1}>
+          <button aria-label="Previous" onClick={() => goToPage(centers.page - 1)} disabled={centers.page <= 1}>
             <ArrowLeft size={17} />
           </button>
           <span>
-            {page} of {totalPage}
+            Page {centers.page} of {centers.totalPages}
           </span>
-          <button aria-label="Next" onClick={() => setPage((p) => Math.min(p + 1, totalPage))} disabled={page === totalPage}>
+          <button aria-label="Next" onClick={() => goToPage(centers.page + 1)} disabled={centers.page >= centers.totalPages}>
             <ArrowRight size={17} />
           </button>
         </nav>
