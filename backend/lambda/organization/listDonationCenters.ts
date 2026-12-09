@@ -90,7 +90,7 @@ export const handler = async (event: unknown) => {
       inventoryValue: Number(row.inventoryValue),
     })),
     page,
-    totalPage: Math.ceil(Number(counts[0].totalCenters) / PAGE_SIZE)
+    totalPages: Math.ceil(Number(counts[0].totalCenters) / PAGE_SIZE)
   }
 }
   catch (error) {
