@@ -76,7 +76,7 @@ export default function DonationCenterPortal() {
 
       {inTab === 'addWishlistItem' && <AddWishlistItem />}
       {inTab === 'removeWishlistItem' && <RemoveWishlistItem />}
-      {inTab === 'remove' && <RemoveDonationCenter />}
+      {inTab === 'remove' && <RemoveDonationCenter onRemoved={() => {setToken(null); setNotice('')}}/>}
     </main>
   )
 }
