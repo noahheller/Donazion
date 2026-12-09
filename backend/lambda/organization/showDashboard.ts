@@ -9,6 +9,8 @@ const pool = createPool({
   connectionLimit: 2,
 });
 
+const PAGE_SIZE = 6;
+
 type CategoryItem = {
   name: string
   lowPrice: number
@@ -28,17 +30,42 @@ type DashboardRow = RowDataPacket & {
   highPrice: number | null;
 }
 
+type TotalsRow = RowDataPacket & {
+  totalCenters: number | string;
+  totalCategories: number | string;
+};
+
+interface ResponsePayload {
+  statusCode: number,
+  message? : string,   // always exists
+  error?: string
+}
+
+
 export const handler = async (event: unknown) => {
   const auth = requireRole(event, 'Organization')
+  const { page } = event as { page?: number }
+
   try{
-    const [rows] = await pool.execute<DashboardRow[]>(
-      `SELECT totals.totalCenters, c.name AS categoryName,
-             ci.name AS itemName, ci.lowPrice, ci.highPrice
-      FROM (SELECT COUNT(*) AS totalCenters FROM DonationCenters) AS totals
-      LEFT JOIN Category c ON 1 = 1
+    if(page !== undefined && (typeof page !== 'number' || page < 1)) {
+      return { statusCode: 400, message: 'Invalid page number' }
+    }
+
+    const [totals] = await pool.execute<TotalsRow[]>(
+      `SELECT (SELECT COUNT(*) FROM DonationCenters) AS totalCenters,
+              (SELECT COUNT(*) FROM Category) AS totalCategories
+      `)
+      const categoryQuery = page == undefined ? 'SELECT name FROM Category' : 'SELECT name FROM Category ORDER BY name LIMIT ? OFFSET ?'
+
+      const values = page === undefined ? [] : [PAGE_SIZE, (page - 1) * PAGE_SIZE]
+
+      const [rows] = await pool.execute<DashboardRow[]>(
+      `SELECT c.name AS categoryName, ci.name AS itemName, ci.lowPrice, ci.highPrice
+       FROM (${categoryQuery}) c
       LEFT JOIN CategoryItems ci ON ci.category = c.name
-      ORDER BY c.name, ci.name`
-    );
+      ORDER BY c.name, ci.name`, values
+    )
+
     const categories = new Map<string, CategoryList>();
     for (const row of rows) {
       if(row.categoryName === null) continue;
@@ -57,16 +84,17 @@ export const handler = async (event: unknown) => {
       }
     }
     return {
+      statusCode: 200,
       username: auth.username,
-      totalCenters: Number(rows[0]?.totalCenters) || 0,
+      totalCenters: Number(totals[0]?.totalCenters),
       categories: [...categories.values()],
+      ...(page === undefined ? {} : { page, totalPages: Math.ceil(Number(totals[0]?.totalCategories) / PAGE_SIZE) })
     }
   }
-     catch (error: unknown) {
+     catch (error) {
         const message = error instanceof Error ? error.message : String(error) //store error message
 
         console.error('organization/showDashboard:', message)
-
-        throw new Error('Unable to load Organization Dashboard')
+        return { statusCode: 400, error: 'Unable to load Organization Dashboard ' }
     }
 }

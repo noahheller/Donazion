@@ -20,6 +20,8 @@ interface OrganizationDashboard {
   username: string
   totalCenters: number
   categories: CategoryList[]
+  page:number
+  totalPages:number
 }
 
 const dollarCurrency = new Intl.NumberFormat('en-US', {
@@ -35,6 +37,7 @@ interface ApiError {
 
 export default function ShowDashboard() {
   const [dashboardData, setDashboardData] = React.useState<OrganizationDashboard | null>(null);
+  const [page, setPage] = React.useState(1);
   const [loading, setLoading] = React.useState<boolean>(true);
   const [error, setError] = React.useState('');
 
@@ -81,6 +84,12 @@ export default function ShowDashboard() {
     }
   }, [])
 
+  function goToPage(nextPage: number) {
+    setError('');
+    setDashboardData(null);
+    setPage(nextPage);
+  }
+
   return (
     <main>
       <h1>Organization Dashboard</h1>
@@ -108,6 +117,18 @@ export default function ShowDashboard() {
               )}
             </div>
           ))}
+
+          {(dashboardData.totalPages > 1 || page > 1) && (
+            <div>
+              <button onClick={() => goToPage(page - 1)} disabled={page === 1}>
+                Previous
+              </button>
+              <span> {page} of {dashboardData.totalPages} </span>
+              <button onClick={() => goToPage(page + 1)} disabled={page === dashboardData.totalPages}>
+                Next
+              </button>
+            </div>
+          )}
         </div>
       )}
     </main>
