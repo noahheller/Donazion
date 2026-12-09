@@ -1,3 +1,4 @@
+import { Row } from 'aws-cdk-lib/aws-cloudwatch';
 import {  requireRole } from '../auth'
 import { createPool, type RowDataPacket } from "mysql2/promise";
 
@@ -11,29 +12,26 @@ const pool = createPool({
 
 const PAGE_SIZE = 6;
 
-type CategoryItem = {
+type DashboardRow =  RowDataPacket & {
   name: string
-  lowPrice: number
-  highPrice: number
+  inventoryCount: number | string
+  inventoryValue: number | string
+  wishlistCount: number | string
 }
 
-type CategoryList = {
+type WishlistRow = RowDataPacket & {
   name: string
-  items: CategoryItem[]
+  lowPrice: number | string
+  highPrice: number | string
 }
-
-type DashboardRow = RowDataPacket & {
-  totalCenters: number | string;
-  categoryName: string | null;
-  itemName: string | null;
+type DonationRow = RowDataPacket & {
+  name: string;
+  price: number | string;
+  categoryItemName: string | null;
   lowPrice: number | null;
   highPrice: number | null;
 }
 
-type TotalsRow = RowDataPacket & {
-  totalCenters: number | string;
-  totalCategories: number | string;
-};
 
 interface ResponsePayload {
   statusCode: number,
@@ -44,51 +42,77 @@ interface ResponsePayload {
 
 export const handler = async (event: unknown) => {
   const auth = requireRole(event, 'DonationCenter')
-  const { page } = event as { page?: number }
+  const { page = 1 } = event as { page?: number }
 
-  try{
-    if(page !== undefined && (typeof page !== 'number' || page < 1)) {
+  if(page !== undefined && (typeof page !== 'number' || page < 1)) {
       return { statusCode: 400, message: 'Invalid page number' }
     }
 
-    const [totals] = await pool.execute<TotalsRow[]>(
-      `SELECT (SELECT COUNT(*) FROM DonationCenters) AS totalCenters,
-              (SELECT COUNT(*) FROM Category) AS totalCategories
-      `)
-      const categoryQuery = page == undefined ? 'SELECT name FROM Category' : 'SELECT name FROM Category ORDER BY name LIMIT ? OFFSET ?'
-
-      const values = page === undefined ? [] : [PAGE_SIZE, (page - 1) * PAGE_SIZE]
-
-      const [rows] = await pool.execute<DashboardRow[]>(
-      `SELECT c.name AS categoryName, ci.name AS itemName, ci.lowPrice, ci.highPrice
-       FROM (${categoryQuery}) c
-      LEFT JOIN CategoryItems ci ON ci.category = c.name
-      ORDER BY c.name, ci.name`, values
-    )
-
-    const categories = new Map<string, CategoryList>();
-    for (const row of rows) {
-      if(row.categoryName === null) continue;
-
-      let category = categories.get(row.categoryName);
-      if (!category) {
-        category = { name: row.categoryName, items: [] };
-        categories.set(row.categoryName, category);
-      }
-      if (row.itemName !== null && row.itemName !== "") {
-        category.items.push({
-          name: row.itemName,
-          lowPrice: Number(row.lowPrice) || 0,
-          highPrice: Number(row.highPrice) || 0
-        });
-      }
+  const { wishlistPage = 1, recentDonationsPage = 1 } = event as {
+      wishlistPage?: unknown
+      recentDonationsPage?: unknown
     }
+  try {
+    const [[summary]] = await pool.execute<DashboardRow[]>(`
+      SELECT dc.name,
+             COUNT(i.name) AS inventoryCount,
+             COALESCE(SUM(i.price), 0) AS inventoryValue,
+             (SELECT COUNT(*) FROM WishlistItems w WHERE w.centerName = dc.name) AS wishlistCount
+      FROM DonationCenters dc
+      LEFT JOIN Items i ON i.dcName = dc.name
+      WHERE dc.cognito_sub = ?
+      GROUP BY dc.name
+      ORDER BY dc.name
+      LIMIT 1`
+    , [auth.sub])
+
+      if (!summary) {
+      return { statusCode: 400, error: 'Donation Center not found.' }
+    }
+
+    const [wishlist] = await pool.execute<WishlistRow[]>(`
+      SELECT ci.name, ci.lowPrice, ci.highPrice
+      FROM WishlistItems w
+      JOIN CategoryItems ci ON ci.name = w.categoryItemName
+      JOIN DonationCenters dc ON dc.name = w.centerName
+      WHERE dc.name = ? AND dc.cognito_sub = ?
+      ORDER BY ci.name
+      LIMIT ? OFFSET ?
+    `, [summary.name, auth.sub, PAGE_SIZE, (page - 1) * PAGE_SIZE])
+
+    const [recentDonations] = await pool.execute<DonationRow[]>(`
+      SELECT i.name, i.price, ci.name AS categoryItemName, ci.lowPrice, ci.highPrice
+      FROM Items i
+      JOIN CategoryItems ci ON ci.name = i.categoryItem
+      JOIN DonationCenters dc ON dc.name = i.dcName
+      WHERE dc.name = ? AND dc.cognito_sub = ?
+      ORDER BY i.timeDonated DESC, i.name
+      LIMIT ? OFFSET ?
+    `, [summary.name, auth.sub, PAGE_SIZE, (page - 1) * PAGE_SIZE])
+
+    const inventoryCount = Number(summary.inventoryCount)
+
     return {
       statusCode: 200,
-      username: auth.username,
-      totalCenters: Number(totals[0]?.totalCenters),
-      categories: [...categories.values()],
-      ...(page === undefined ? {} : { page, totalPages: Math.ceil(Number(totals[0]?.totalCategories) / PAGE_SIZE) })
+      name: summary.name,
+      inventoryCount,
+      inventoryValue: Number(summary.inventoryValue),
+      wishlist: wishlist.map(row => ({
+        name: row.name,
+        lowPrice: Number(row.lowPrice),
+        highPrice: Number(row.highPrice)
+      })),
+      recentDonations: recentDonations.map(row => ({
+        name: row.name,
+        price: Number(row.price),
+        categoryItem:
+        { name: row.categoryItemName,
+          lowPrice: Number(row.lowPrice),
+          highPrice: Number(row.highPrice)
+        }
+      })),
+      page,
+      totalPages: Math.ceil(Math.max(Number(summary.wishlistCount), inventoryCount) / PAGE_SIZE)
     }
   }
      catch (error) {

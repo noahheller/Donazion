@@ -31,6 +31,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Link href="/donationCenter/register">Register Donation Center</Link>&nbsp;|&nbsp;
           <Link href="/donationCenter/login">Login Donation Center</Link>&nbsp;|&nbsp;
           <Link href="/donationCenter/remove">Remove Donation Center</Link>&nbsp;|&nbsp;
+          <Link href="/donationCenter/listInventory">List Inventory</Link>&nbsp;|&nbsp;
+          <Link href="/donationCenter/showDashboard">Show Dashboard</Link>&nbsp;|&nbsp;
           <Link href="/donationCenter/addWishlistItem">Add Wishlist Item</Link>&nbsp;|&nbsp;
           <Link href="/donationCenter/removeWishlistItem">Remove Wishlist Item</Link>&nbsp;|&nbsp;
           <br/>
