@@ -89,7 +89,7 @@ export const handler = async (event: RequestPayload) => {
             const added = await removeCategory(catName)
 
             response.statusCode = 200                  // success!
-            response.message = "successfully deleted"
+            response.message = "Successfully deleted"
         } else {
             throw new Error ("Missing Category Name field") 
         }

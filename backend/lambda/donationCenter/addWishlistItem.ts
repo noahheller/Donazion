@@ -95,7 +95,7 @@ export const handler = async (event: RequestPayload) => {
             const added = await addWishlistItem(catItemName, dcName)
 
             response.statusCode = 200                  // success!
-            response.message = "successfully added wishlist item" // change to give back all wishlist items
+            response.message = "Successfully added wishlist item" // change to give back all wishlist items
         } else {
             throw new Error ("Missing Category Item name field") 
         }
