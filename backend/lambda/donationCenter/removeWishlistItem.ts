@@ -113,7 +113,7 @@ export const handler = async (event: RequestPayload) => {
         const removed = await removeWishlistItem(wlItem, dcName)
 
         response.statusCode = 200                  // success!
-        response.message = "successfully removed wishlist item"
+        response.message = "Successfully removed wishlist item"
     } else {
         throw new Error ("Missing Wishlist Item Name field") 
     }
