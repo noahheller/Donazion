@@ -122,8 +122,28 @@ export default function RemoveCategoryItem() {
                 <Trash2 />
             </div>
             <form className="stack" onSubmit={remove}>
-                <Field label="Category Item name" value={categoryItemName} onChange={e => setCategoryItemName(e.target.value)}
-                       required/>
+                
+                <label className="field" htmlFor="categoryItemName">
+                    <span>Category item to remove</span>
+                    <select
+                        id="categoryItemName"
+                        value={categoryItemName}
+                        onChange={(e) => setCategoryItemName(e.target.value)}
+                        disabled={categoryItems.length === 0}
+                        required
+                    >
+                        <option value="">
+                        {categoryItems.length === 0 ? 'There are no category items' : 'Select an item'}
+                        </option>
+                        {categoryItems.map((ci) => (
+                        <option key={ci.name} value={ci.name}>
+                            {ci.name} ({ci.category}) — ${ci.lowPrice}–${ci.highPrice}
+                        </option>
+                        ))}
+                    </select>
+                </label>
+
+
                 {error && <Alert kind="error">{error}</Alert>}
                 {success && <Alert kind="success">{success}</Alert>}
                 <div>
