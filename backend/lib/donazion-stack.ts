@@ -191,6 +191,7 @@ export class DonazionStack extends cdk.Stack {
         const listByWishDCDonorResource = donorResource.addResource('listDonationCentersByWish')
 
         const listCategoryItemsResource = api_endpoint.root.addResource('listCategoryItems')
+        const listWishlistItemsResource = api_endpoint.root.addResource('listWishlistItems')
 
         // Method responses declare which headers exist...
         const corsHeaders = {
@@ -387,6 +388,10 @@ export class DonazionStack extends cdk.Stack {
         // Add a GET method to the '/listCategoryItems' resource
         const list_category_items_fn = this.makeFunction('ListCategoryItemsFunction', path.join(__dirname, '..', 'lambda', 'others', 'listCategoryItems.ts'))
         listCategoryItemsResource.addMethod('GET', new apigw.LambdaIntegration(list_category_items_fn, integration_parameters), response_parameters)
+
+        // Add a GET method to the '/listWishlistItems' resource
+        const list_wishlist_items_fn = this.makeFunction('ListWishlistItemsFunction', path.join(__dirname, '..', 'lambda', 'others', 'listCategoryItems.ts'))
+        listCategoryItemsResource.addMethod('GET', new apigw.LambdaIntegration(list_wishlist_items_fn, integration_parameters), response_parameters)
         
         // Values the frontend needs (copy into frontend/.env.local)
         new cdk.CfnOutput(this, 'UserPoolId', {value: userPool.userPoolId})
