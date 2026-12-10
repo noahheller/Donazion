@@ -147,17 +147,29 @@ export default function RemoveItem(){ // React component for removing an item fr
           <Trash2 />
         </div>
         <form className="stack" onSubmit={removeItem}>
-          <Field
-            label="Item name"
-            id="itemName"
-            type="text"
-            value={itemName}
-            onChange={(event) => setItemName(event.target.value)}
-          />
+          <label className="field" htmlFor="itemName">
+            <span>Item to remove</span>
+            <select
+              id="itemName"
+              value={itemName}
+              onChange={(event) => setItemName(event.target.value)}
+              disabled={box.items.length === 0}
+              required
+            >
+              <option value="">
+                {box.items.length === 0 ? 'The box is empty' : 'Select an item'}
+              </option>
+              {box.items.map((boxItem) => (
+                <option key={boxItem.item} value={boxItem.item}>
+                  {boxItem.item} ({boxItem.CategoryItem.name}) — ${boxItem.price}
+                </option>
+              ))}
+            </select>
+          </label>
           {error && <Alert kind="error">{error}</Alert>}
           {success && <Alert kind="success">{success}</Alert>}
           <div>
-            <Button type="submit" variant="secondary" disabled={loading}>
+            <Button type="submit" variant="secondary" disabled={loading || box.items.length === 0}>
               {loading ? 'Removing...' : 'Remove Item'}
             </Button>
           </div>

@@ -9,6 +9,18 @@ import { Alert, Button, Field } from '@/components/ui'
 const REGION = process.env.NEXT_PUBLIC_AWS_REGION
 const CLIENT_ID = process.env.NEXT_PUBLIC_USER_POOL_CLIENT_ID
 
+interface CategoryItemOption {
+  name: string
+  category: string
+  lowPrice: number
+  highPrice: number
+}
+interface CategoryItemsResponse {
+  categoryItems?: CategoryItemOption[]
+  statusCode?: number
+  error?: string
+}
+
 interface DonationCenter {
     name: string
     location: { lat: number, lon: number, address: string, zipCode: string }
@@ -38,8 +50,25 @@ function groupsOf(idToken: string): string[] {
 
 export default function RemoveCategoryItem() {
     const [categoryItemName, setCategoryItemName] = React.useState('')
+    const [categoryItems, setCategoryItems] = React.useState<CategoryItemOption[]>([])
     const [error, setError] = React.useState('')
     const [success, setSuccess] = React.useState('')
+
+    React.useEffect(() => {
+        async function loadCategoryItems() {
+        try {
+            const { data } = await instance.get<CategoryItemsResponse>('listCategoryItems') //listCategoryItems is attached to root in front-end
+            if (Array.isArray(data.categoryItems)) {
+            setCategoryItems(data.categoryItems)
+            } else {
+            setError(data.error || 'Unable to load category items')
+            }
+        } catch {
+            setError('Unable to load category items')
+        }
+        }
+        loadCategoryItems()
+    }, [])
 
     async function remove(e: React.FormEvent) {
         e.preventDefault()
@@ -93,8 +122,28 @@ export default function RemoveCategoryItem() {
                 <Trash2 />
             </div>
             <form className="stack" onSubmit={remove}>
-                <Field label="Category Item name" value={categoryItemName} onChange={e => setCategoryItemName(e.target.value)}
-                       required/>
+                
+                <label className="field" htmlFor="categoryItemName">
+                    <span>Category item to remove</span>
+                    <select
+                        id="categoryItemName"
+                        value={categoryItemName}
+                        onChange={(e) => setCategoryItemName(e.target.value)}
+                        disabled={categoryItems.length === 0}
+                        required
+                    >
+                        <option value="">
+                        {categoryItems.length === 0 ? 'There are no category items' : 'Select an item'}
+                        </option>
+                        {categoryItems.map((ci) => (
+                        <option key={ci.name} value={ci.name}>
+                            {ci.name} ({ci.category}) — ${ci.lowPrice}–${ci.highPrice}
+                        </option>
+                        ))}
+                    </select>
+                </label>
+
+
                 {error && <Alert kind="error">{error}</Alert>}
                 {success && <Alert kind="success">{success}</Alert>}
                 <div>

@@ -106,6 +106,7 @@ export default function RemoveDonationCenter({ onRemoved } : { onRemoved?: () =>
       setPassword('')
       setConfirmed(false)
       setSuccess('Donation Center removed')
+      onRemoved?.()
     } catch (e) {
       setError(errorMessage(e))
     }

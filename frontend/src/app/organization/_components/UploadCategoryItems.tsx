@@ -19,6 +19,14 @@ type Category = {
   name: string
   items: CategoryItem[]
 }
+type CategoryOption = {
+  name: string
+}
+type CategoriesResponse = {
+  categories?: CategoryOption[]
+  statusCode?: number
+  error?: string
+}
 type ItemForm = {
   name: string
   lowPrice: string
@@ -46,6 +54,24 @@ export default function UploadCategoryItems() {
   const [error, setError] = React.useState('')
   const [success, setSuccess] = React.useState('')
   const [submitting, setSubmitting] = React.useState(false)
+  const [categoryOptions, setCategoryOptions] = React.useState<CategoryOption[]>([])
+
+  React.useEffect(() => {
+    async function loadCategories() {
+      try {
+        const { data } = await instance.get<CategoriesResponse>('listCategories') //listCategories is attached to root in front-end
+        if (Array.isArray(data.categories)) {
+          setCategoryOptions(data.categories)
+        } else {
+          setError(data.error || 'Unable to load categories')
+        }
+      } catch {
+        setError('Unable to load categories')
+      }
+    }
+    loadCategories()
+  }, [])
+
   function updateItem(
     index: number,
     field: keyof ItemForm,
@@ -154,13 +180,23 @@ export default function UploadCategoryItems() {
           <Upload />
         </div>
         <form className="stack" onSubmit={uploadItems}>
-          <Field
-            label="Category Name"
-            type="text"
-            value={category}
-            onChange={event => setCategory(event.target.value)}
-            required
-          />
+          <label className="field" htmlFor="categoryName">
+            <span>Category Name</span>
+            <select
+              id="categoryName"
+              value={category}
+              onChange={event => setCategory(event.target.value)}
+              disabled={categoryOptions.length === 0}
+              required
+            >
+              <option value="">
+                {categoryOptions.length === 0 ? 'There are no categories' : 'Select a category'}
+              </option>
+              {categoryOptions.map(cat => (
+                <option key={cat.name} value={cat.name}>{cat.name}</option>
+              ))}
+            </select>
+          </label>
           <h3 className="form-section">Items</h3>
           {items.map((item, index) => (
             <div className="item-row" key={index}>
