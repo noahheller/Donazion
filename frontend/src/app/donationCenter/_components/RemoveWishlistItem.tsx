@@ -5,13 +5,20 @@ import instance from "../../aws"
 import { Trash2 } from 'lucide-react'
 import { Alert, Button } from '@/components/ui'
 
+interface WishlistItem {
+  name: string
+  category: string
+  lowPrice: number
+  highPrice: number
+}
+
 function errorMessage(e: any): string {
   return e?.response?.data?.message ?? e?.message ?? String(e)
 }
 
 export default function RemoveWishlistItem() {
     const [wlItemName, setWLItemName] = React.useState('')
-    const [wishlist, setWishlist] = React.useState<string[]>([])
+    const [wishlist, setWishlist] = React.useState<WishlistItem[]>([])
     const [error, setError] = React.useState('')
     const [success, setSuccess] = React.useState('')
 
@@ -24,12 +31,12 @@ export default function RemoveWishlistItem() {
             return
           }
           const { data } = await instance.post(
-            '/donationCenter/listWishlist',
+            'listWishlistItems',
             {},
             { headers: { Authorization: token } },
           )
-          if (data.statusCode === 200 && Array.isArray(data.wishlist)) {
-            setWishlist(data.wishlist)
+          if (data.statusCode === 200 && Array.isArray(data.wishlistItems)) {
+            setWishlist(data.wishlistItems)
           } else {
             setError(data.error || 'Unable to load wishlist')
           }
@@ -62,7 +69,7 @@ export default function RemoveWishlistItem() {
             const data = response.data
             if (data.statusCode === 200) {
               setSuccess(data.message)                  // "successfully removed wishlist item"
-              setWishlist((prev) => prev.filter((name) => name !== wlItemName))
+              setWishlist((prev) => prev.filter((wi) => wi.name !== wlItemName))
               setWLItemName('')
             } else {
                 setError(data.error)
@@ -77,16 +84,11 @@ export default function RemoveWishlistItem() {
       <div className="panel-head">
         <div>
           <h2>Remove Wishlist Item</h2>
-          <p>Enter the name of an item that is on your wish list.</p>
+          <p>Choose an item on your wishlist to remove.</p>
         </div>
         <Trash2 />
       </div>
       <form className="stack" onSubmit={remove}>
-        <div className="inline-add">
-          <input aria-label="Wishlist Item" placeholder="Wishlist Item, e.g. Winter coat"
-            value={wlItemName} onChange={e => setWLItemName(e.target.value)} required />
-          <Button type="submit" variant="secondary">Remove from Wishlist</Button>
-        </div>
 
         <label className="field" htmlFor="wlItemName">
           <span>Wishlist item</span>
@@ -100,16 +102,15 @@ export default function RemoveWishlistItem() {
             <option value="">
               {wishlist.length === 0 ? 'Your wishlist is empty' : 'Select an item'}
             </option>
-            {wishlist.map((name) => (
-              <option key={name} value={name}>{name}</option>
+            {wishlist.map((wi) => (
+              <option key={wi.name} value={wi.name}>{wi.name} ({wi.category})</option>
             ))}
           </select>
         </label>
-        <div>
-          <Button type="submit" variant="secondary" disabled={wishlist.length === 0}>
-            Remove from Wishlist
-          </Button>
-        </div>
+        <Button type="submit" variant="secondary" disabled={wishlist.length === 0}>
+          Remove from Wishlist
+        </Button>
+
         {error && <Alert kind="error">{error}</Alert>}
         {success && <Alert kind="success">{success}</Alert>}
       </form>
