@@ -9,6 +9,18 @@ import { Alert, Button, Field } from '@/components/ui'
 const REGION = process.env.NEXT_PUBLIC_AWS_REGION
 const CLIENT_ID = process.env.NEXT_PUBLIC_USER_POOL_CLIENT_ID
 
+interface CategoryItemOption {
+  name: string
+  category: string
+  lowPrice: number
+  highPrice: number
+}
+interface CategoryItemsResponse {
+  categoryItems?: CategoryItemOption[]
+  statusCode?: number
+  error?: string
+}
+
 interface DonationCenter {
     name: string
     location: { lat: number, lon: number, address: string, zipCode: string }
@@ -38,8 +50,25 @@ function groupsOf(idToken: string): string[] {
 
 export default function RemoveCategoryItem() {
     const [categoryItemName, setCategoryItemName] = React.useState('')
+    const [categoryItems, setCategoryItems] = React.useState<CategoryItemOption[]>([])
     const [error, setError] = React.useState('')
     const [success, setSuccess] = React.useState('')
+
+    React.useEffect(() => {
+        async function loadCategoryItems() {
+        try {
+            const { data } = await instance.get<CategoryItemsResponse>('listCategoryItems') //listCategoryItems is attached to root in front-end
+            if (Array.isArray(data.categoryItems)) {
+            setCategoryItems(data.categoryItems)
+            } else {
+            setError(data.error || 'Unable to load category items')
+            }
+        } catch {
+            setError('Unable to load category items')
+        }
+        }
+        loadCategoryItems()
+    }, [])
 
     async function remove(e: React.FormEvent) {
         e.preventDefault()

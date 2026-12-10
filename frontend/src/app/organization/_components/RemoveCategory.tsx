@@ -99,7 +99,7 @@ export default function RemoveCategory() {
             </div>
             <form className="stack" onSubmit={remove}>
 
-                <label className="field" htmlFor="wlItemName">
+                <label className="field" htmlFor="categoryName">
                     <span>Category to remove</span>
                     <select
                         id="categoryName"
