@@ -5,6 +5,16 @@ import instance from "../../aws"
 import { FolderMinus } from 'lucide-react'
 import { Alert, Button, Field } from '@/components/ui'
 
+interface CategoryOption {
+  name: string
+}
+
+interface CategoriesResponse {
+  categories?: CategoryOption[]
+  statusCode?: number
+  error?: string
+}
+
 function errorMessage(e: any): string {
     return e?.response?.data?.message ?? e?.message ?? String(e)
 }
@@ -18,8 +28,25 @@ function groupsOf(idToken: string): string[] {
 
 export default function RemoveCategory() {
     const [categoryName, setCategoryName] = React.useState('')
+    const [categories, setCategories] = React.useState<CategoryOption[]>([])
     const [error, setError] = React.useState('')
     const [success, setSuccess] = React.useState('')
+
+    React.useEffect(() => {
+        async function loadCategories() {
+          try {
+            const { data } = await instance.get<CategoriesResponse>('listCategories') //listCategories is attached to root in front-end
+            if (Array.isArray(data.categories)) {
+              setCategories(data.categories)
+            } else {
+              setError(data.error || 'Unable to load categories')
+            }
+          } catch {
+            setError('Unable to load categories')
+          }
+        }
+        loadCategories()
+      }, [])
 
     async function remove(e: React.FormEvent) {
         e.preventDefault()
@@ -71,10 +98,28 @@ export default function RemoveCategory() {
                 <FolderMinus />
             </div>
             <form className="stack" onSubmit={remove}>
-                <Field label="Category name to remove" value={categoryName} onChange={e => setCategoryName(e.target.value)}
-                       required/>
+
+                <label className="field" htmlFor="wlItemName">
+                    <span>Category to remove</span>
+                    <select
+                        id="categoryName"
+                        value={categoryName}
+                        onChange={(e) => setCategoryName(e.target.value)}
+                        disabled={categories.length === 0}
+                        required
+                    >
+                        <option value="">
+                        {categories.length === 0 ? 'There are no categories' : 'Select an item'}
+                        </option>
+                        {categories.map((cat) => (
+                            <option key={cat.name} value={cat.name}>{cat.name}</option>
+                        ))}
+                    </select>
+                </label>
+
                 {error && <Alert kind="error">{error}</Alert>}
                 {success && <Alert kind="success">{success}</Alert>}
+
                 <div>
                     <Button type="submit" variant="danger">Remove Category</Button>
                 </div>
