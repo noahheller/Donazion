@@ -9,7 +9,7 @@ const pool = createPool({
   connectionLimit: 2,
 });
 
-const PAGE_SIZE = 6;
+const PAGE_SIZE = 4;
 
 type CategoryItem = {
   name: string
