@@ -5,6 +5,18 @@ import instance from '../../../aws'
 import { Plus } from 'lucide-react'
 import { Alert, Button, Field, Empty } from '@/components/ui'
 
+interface CategoryItemOption {
+  name: string
+  category: string
+  lowPrice: number
+  highPrice: number
+}
+interface CategoryItemsResponse {
+  categoryItems?: CategoryItemOption[]
+  statusCode?: number
+  error?: string
+}
+
 interface BoxItem {
   item: string
   price: number
@@ -43,6 +55,7 @@ function isBox(value: unknown): value is Box {
 export default function AddItem() {
   const [box, setBox] = React.useState<Box | null>(null)
   const [boxLoaded, setBoxLoaded] = React.useState(false)
+  const [categoryItems, setCategoryItems] = React.useState<CategoryItemOption[]>([])
   const [itemName, setItemName] = React.useState('')
   const [categoryName, setCategoryName] = React.useState('')
   const [price, setPrice] = React.useState('')
@@ -65,6 +78,21 @@ export default function AddItem() {
     } finally {
       setBoxLoaded(true)
     }
+  }, [])
+  React.useEffect(() => {
+    async function loadCategoryItems() {
+      try {
+        const { data } = await instance.get<CategoryItemsResponse>('listCategoryItems') //listCategoryItems is attached to root in front-end
+        if (Array.isArray(data.categoryItems)) {
+          setCategoryItems(data.categoryItems)
+        } else {
+          setError(data.error || 'Unable to load category items')
+        }
+      } catch {
+        setError('Unable to load category items')
+      }
+    }
+    loadCategoryItems()
   }, [])
   async function addItem(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -139,6 +167,9 @@ export default function AddItem() {
       </div>
     )
   }
+  const selectedCategory = categoryItems.find(
+    (ci) => ci.name.toLowerCase() === categoryName.trim().toLowerCase(),
+  )
   return (
     <div className="builder-grid">
       <section className="panel">
@@ -151,6 +182,23 @@ export default function AddItem() {
         </div>
         <form className="stack" onSubmit={addItem}>
           <Field
+            label="Category item"
+            id="categoryName"
+            list="categoryItemOptions"
+            autoComplete="off"
+            hint="Start typing to see matching items from the value guide."
+            value={categoryName}
+            onChange={(event) => setCategoryName(event.target.value)}
+            required
+          />
+          <datalist id="categoryItemOptions">
+            {categoryItems.map((ci) => (
+              <option key={ci.name} value={ci.name}>
+                {ci.name} ({ci.category}) — ${ci.lowPrice}–${ci.highPrice}
+              </option>
+            ))}
+          </datalist>
+          <Field
             label="Item name"
             id="itemName"
             value={itemName}
@@ -158,18 +206,16 @@ export default function AddItem() {
             required
           />
           <Field
-            label="Category item"
-            id="categoryName"
-            hint="Must match an item name in the organization's value guide."
-            value={categoryName}
-            onChange={(event) => setCategoryName(event.target.value)}
-            required
-          />
-          <Field
             label="Price"
             id="price"
             type="number"
-            min="0"
+            hint={
+              selectedCategory
+                ? `Allowed range: $${selectedCategory.lowPrice} - $${selectedCategory.highPrice}`
+                : 'Select a category item to see the allowed price range.'
+            }
+            min={selectedCategory?.lowPrice ?? 0}
+            max={selectedCategory?.highPrice}
             step="0.01"
             value={price}
             onChange={(event) => setPrice(event.target.value)}

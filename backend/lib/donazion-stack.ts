@@ -190,6 +190,8 @@ export class DonazionStack extends cdk.Stack {
         const completeBoxDonationDonorResource = donorResource.addResource('completeBoxDonation')
         const listByWishDCDonorResource = donorResource.addResource('listDonationCentersByWish')
 
+        const listCategoryItemsResource = api_endpoint.root.addResource('listCategoryItems')
+
         // Method responses declare which headers exist...
         const corsHeaders = {
             'method.response.header.Content-Type': true,
@@ -382,6 +384,10 @@ export class DonazionStack extends cdk.Stack {
         const complete_box_donation_donor_fn = this.makeFunction('CompleteBoxDonationDonorFunction', path.join(__dirname, '..', 'lambda', 'donor', 'completeBoxDonation.ts'))
         completeBoxDonationDonorResource.addMethod('POST', new apigw.LambdaIntegration(complete_box_donation_donor_fn, integration_parameters), response_parameters)
 
+        // Add a GET method to the '/listCategoryItems' resource
+        const list_category_items_fn = this.makeFunction('ListCategoryItemsFunction', path.join(__dirname, '..', 'lambda', 'others', 'listCategoryItems.ts'))
+        listCategoryItemsResource.addMethod('GET', new apigw.LambdaIntegration(list_category_items_fn, integration_parameters), response_parameters)
+        
         // Values the frontend needs (copy into frontend/.env.local)
         new cdk.CfnOutput(this, 'UserPoolId', {value: userPool.userPoolId})
         new cdk.CfnOutput(this, 'UserPoolClientId', {value: userPoolClient.userPoolClientId})
