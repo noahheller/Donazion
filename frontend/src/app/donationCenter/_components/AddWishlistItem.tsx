@@ -3,18 +3,47 @@ import React from 'react'
 
 import instance from "../../aws"
 import { Plus } from 'lucide-react'
-import { Alert, Button } from '@/components/ui'
+import { Field, Alert, Button } from '@/components/ui'
+
+interface CategoryItemOption {
+  name: string
+  category: string
+  lowPrice: number
+  highPrice: number
+}
+interface CategoryItemsResponse {
+  categoryItems?: CategoryItemOption[]
+  statusCode?: number
+  error?: string
+}
 
 function errorMessage(e: any): string {
   return e?.response?.data?.message ?? e?.message ?? String(e)
 }
 
 export default function AddWishlistItem() {
+  const [categoryItems, setCategoryItems] = React.useState<CategoryItemOption[]>([])
   const [catItemName, setCatItemName] = React.useState('')
   const [error, setError] = React.useState('')
   const [success, setSuccess] = React.useState('')
 
-  async function register(e: React.FormEvent) {
+  React.useEffect(() => {
+    async function loadCategoryItems() {
+      try {
+        const { data } = await instance.get<CategoryItemsResponse>('listCategoryItems') //listCategoryItems is attached to root in front-end
+        if (Array.isArray(data.categoryItems)) {
+          setCategoryItems(data.categoryItems)
+        } else {
+          setError(data.error || 'Unable to load category items')
+        }
+      } catch {
+        setError('Unable to load category items')
+      }
+    }
+    loadCategoryItems()
+  }, [])
+
+  async function addToWishlist(e: React.FormEvent) {
     e.preventDefault() // stop browser from built-in form submission
     setError('')
     setSuccess('')
@@ -53,12 +82,26 @@ export default function AddWishlistItem() {
         </div>
         <Plus />
       </div>
-      <form className="stack" onSubmit={register}>
-        <div className="inline-add">
-          <input aria-label="Desired Category Item" placeholder="Desired Category Item, e.g. Winter coat"
-            value={catItemName} onChange={e => setCatItemName(e.target.value)} required />
-          <Button type="submit">Add to Wishlist</Button>
-        </div>
+      <form className="stack" onSubmit={addToWishlist}>
+        <Field
+          label="Category item"
+          id="categoryName"
+          list="categoryItemOptions"
+          autoComplete="off"
+          hint="Start typing to see potential items from organization's value guide."
+          value={catItemName}
+          onChange={(event) => setCatItemName(event.target.value)}
+          required
+        />
+        <datalist id="categoryItemOptions">
+          {categoryItems.map((ci) => (
+            <option key={ci.name} value={ci.name}>
+              {ci.name} ({ci.category}) — ${ci.lowPrice}–${ci.highPrice}
+            </option>
+          ))}
+        </datalist>
+        <Button type="submit">Add to Wishlist</Button>
+
         {error && <Alert kind="error">{error}</Alert>}
         {success && <Alert kind="success">{success}</Alert>}
       </form>
