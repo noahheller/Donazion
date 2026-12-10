@@ -192,6 +192,7 @@ export class DonazionStack extends cdk.Stack {
 
         const listCategoryItemsResource = api_endpoint.root.addResource('listCategoryItems')
         const listWishlistItemsResource = api_endpoint.root.addResource('listWishlistItems')
+        const listCategoriesResource = api_endpoint.root.addResource('listCategories')
 
         // Method responses declare which headers exist...
         const corsHeaders = {
@@ -389,9 +390,13 @@ export class DonazionStack extends cdk.Stack {
         const list_category_items_fn = this.makeFunction('ListCategoryItemsFunction', path.join(__dirname, '..', 'lambda', 'others', 'listCategoryItems.ts'))
         listCategoryItemsResource.addMethod('GET', new apigw.LambdaIntegration(list_category_items_fn, integration_parameters), response_parameters)
 
-        // Add a POST method to the '/listWishlistItems' resource (needs the Cognito token: uses requireRole)
+        // Add a POST method to the '/listWishlistItems' resource
         const list_wishlist_items_fn = this.makeFunction('ListWishlistItemsFunction', path.join(__dirname, '..', 'lambda', 'others', 'listWishlistItems.ts'))
         listWishlistItemsResource.addMethod('POST', new apigw.LambdaIntegration(list_wishlist_items_fn, authed_integration_parameters), authed_response_parameters)
+
+        // Add a GET method to the '/listCategories' resource
+        const list_categories_fn = this.makeFunction('ListCategoriesFunction', path.join(__dirname, '..', 'lambda', 'others', 'listCategories.ts'))
+        listCategoriesResource.addMethod('GET', new apigw.LambdaIntegration(list_categories_fn, integration_parameters), response_parameters)
         
         // Values the frontend needs (copy into frontend/.env.local)
         new cdk.CfnOutput(this, 'UserPoolId', {value: userPool.userPoolId})
