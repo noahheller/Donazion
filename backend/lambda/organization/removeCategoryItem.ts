@@ -28,6 +28,14 @@ export const handler = async (event: any) => { // The main handler function for 
             throw new Error(`Cannot remove "${name}" because it is on a donation center's wishlist`)
         }
 
+        // Category item cannot be removed while any donation center has it in their inventory
+        const [inventoryRows] = await pool.query<RowDataPacket[]>(
+            "SELECT 1 FROM calc.Items WHERE categoryItem = ? LIMIT 1", [name])
+
+        if (inventoryRows.length > 0) {
+            throw new Error(`Cannot remove "${name}" because it is in a donation center's inventory`)
+        }
+
         // mysql2/promise: query returns a promise, it does NOT take a callback
         const [deleteResult] = await pool.query<ResultSetHeader>(
             "DELETE FROM CategoryItems WHERE name = ?", [name])
